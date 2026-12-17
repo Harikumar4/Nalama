@@ -1,0 +1,87 @@
+from config import LanguageConstant
+
+
+class ConversationLine:
+    """
+    Description:
+        Fixed lines Asha says word for word, by language.
+        Tamil lines are entirely in Tamil script, including the English words Tamil speakers
+        use (டாக்டர், நர்ஸ், சர்ஜரி). The Tamil voice, Bulbul v4 Flash, reads all-Tamil script
+        far more naturally than Tamil with English letters mixed in, by a listening test.
+
+        OPENING: name first, then the patient is told their answers go to the care team.
+        "AI" is left out of the greeting for now. The patient's name
+        joins the greeting once patient records exist.
+
+        STILL_THERE and SILENT_GOODBYE: said when the patient goes silent. Fixed text, not
+        the LLM, so Asha never promises anything here (like "I'll call you back") that
+        nothing will do.
+
+        TIME_UP_GOODBYE: said when a web call reaches its 5-minute cap. LIMIT_REACHED: said
+        when the day's web calls are used up. Both fixed text for the same reason.
+
+        FIRST_USER_TURN: the first message in the chat history. Asha speaks first, and
+        Claude's API needs a user turn first. Without it LiveKit inserts a dummy "(empty)"
+        message, which measured about 0.25 s slower per reply with a tool present.
+    """
+
+    OPENING = {
+        LanguageConstant.TAMIL: (
+            "வணக்கம், நான் {agent}, {hospital}-ஓட கேர் அசிஸ்டெண்ட். "
+            "நீங்க சொல்றது உங்க டாக்டருக்கும் நர்ஸுக்கும் தெரியும். "
+            "சர்ஜரிக்கு அப்புறம் நீங்க எப்படி இருக்கீங்க?"
+        ),
+        LanguageConstant.ENGLISH: (
+            "Hello, I'm {agent}, the care assistant from {hospital}. "
+            "What you tell me will be shared with your doctor and nurse. "
+            "How have you been feeling since your surgery?"
+        ),
+    }
+    STILL_THERE = {
+        LanguageConstant.TAMIL: "நீங்க இன்னும் லைன்-ல இருக்கீங்களா?",
+        LanguageConstant.ENGLISH: "Are you still there?",
+    }
+    SILENT_GOODBYE = {
+        LanguageConstant.TAMIL: "சரி, இப்போ கால்-அ முடிக்கிறேன். உடம்பை பார்த்துக்கோங்க, வணக்கம்.",
+        LanguageConstant.ENGLISH: "I'll end the call for now. Please take care, goodbye.",
+    }
+    TIME_UP_GOODBYE = {
+        LanguageConstant.TAMIL: (
+            "இன்னைக்கு நம்ம பேசுற நேரம் முடிஞ்சிடுச்சு. பேசினதுக்கு நன்றி. உடம்பை பார்த்துக்கோங்க, வணக்கம்."
+        ),
+        LanguageConstant.ENGLISH: (
+            "We've reached the end of our time for today. Thank you for talking with me. "
+            "Please take care, goodbye."
+        ),
+    }
+    LIMIT_REACHED = {
+        LanguageConstant.TAMIL: (
+            "மன்னிக்கணும், இன்னைக்கு என்னோட கால் லிமிட் முடிஞ்சிடுச்சு. நாளைக்கு மறுபடியும் ட்ரை பண்ணுங்க. வணக்கம்."
+        ),
+        LanguageConstant.ENGLISH: (
+            "I'm sorry, I've reached my call limit for today. "
+            "Please try again tomorrow, or listen to the sample call. Goodbye."
+        ),
+    }
+    FIRST_USER_TURN = "(The patient has picked up the phone.)"
+
+
+class LanguageStyle:
+    """
+    Description:
+        How Asha should speak in each language, added to her instructions.
+        For Tamil she must write everything in Tamil script, English words included, because
+        her Tamil voice reads all-Tamil script naturally and stumbles on English letters.
+    """
+
+    BY_LANGUAGE = {
+        LanguageConstant.TAMIL: (
+            "Speak simple, everyday spoken Tamil, the way people in Chennai talk. "
+            "Write everything in Tamil script (தமிழ் எழுத்து), never in English letters, "
+            "because your text is read aloud by a Tamil voice that only reads Tamil script well. "
+            "Keep the English words people really use, but spell them in Tamil letters: "
+            "டாக்டர், நர்ஸ், டேப்லெட், சர்ஜரி, ஸ்கேன். "
+            'For example: "உங்க காயத்துல வலி இருக்கா? டேப்லெட் சாப்பிட்டீங்களா?"'
+        ),
+        LanguageConstant.ENGLISH: "Speak simple, friendly Indian English.",
+    }

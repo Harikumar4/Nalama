@@ -1,0 +1,199 @@
+{
+  "_about": "Sample call for the page (English). A scripted conversation, voiced with Sarvam TTS: Asha in her real English voice (bulbul:v3, ishita), the patient in another voice. Audio: public/sample/en/<id>.mp3. Latency numbers are typical of real test calls.",
+  "turns": [
+    {
+      "id": "01",
+      "who": "asha",
+      "text": "Hello, I'm Asha, the care assistant from City Hospital. What you tell me is shared with your doctor and nurse. Is now a good time to talk?"
+    },
+    {
+      "id": "02",
+      "who": "patient",
+      "text": "Yes, it's fine. I'm at home now."
+    },
+    {
+      "id": "03",
+      "who": "asha",
+      "text": "Good to hear. How have you been feeling since your knee surgery?",
+      "latency": {
+        "heard": 1.0,
+        "thought": 0.6,
+        "spoke": 0.2
+      }
+    },
+    {
+      "id": "04",
+      "who": "patient",
+      "text": "Mostly okay. The knee is stiff, and I feel tired."
+    },
+    {
+      "id": "05",
+      "who": "asha",
+      "text": "That's common in the first few days. From zero to ten, how bad is the pain right now?",
+      "latency": {
+        "heard": 1.0,
+        "thought": 0.57,
+        "spoke": 0.21
+      }
+    },
+    {
+      "id": "06",
+      "who": "patient",
+      "text": "Around four. It goes up when I walk.",
+      "note": {
+        "label": "Pain 4/10",
+        "level": "green"
+      }
+    },
+    {
+      "id": "07",
+      "who": "asha",
+      "text": "Thank you. Does the pain tablet help when you take it?",
+      "latency": {
+        "heard": 1.0,
+        "thought": 0.62,
+        "spoke": 0.19
+      }
+    },
+    {
+      "id": "08",
+      "who": "patient",
+      "text": "Yes, it helps for a few hours."
+    },
+    {
+      "id": "09",
+      "who": "asha",
+      "text": "Good. Now the wound. Is there any redness, swelling, or fluid coming out?",
+      "latency": {
+        "heard": 1.0,
+        "thought": 0.55,
+        "spoke": 0.2
+      }
+    },
+    {
+      "id": "10",
+      "who": "patient",
+      "text": "The bandage is dry. A little swelling, but no redness.",
+      "note": {
+        "label": "Wound: mild swelling",
+        "level": "green"
+      }
+    },
+    {
+      "id": "11",
+      "who": "asha",
+      "text": "Some swelling is expected. Have you had any fever since you came home?",
+      "latency": {
+        "heard": 1.0,
+        "thought": 0.64,
+        "spoke": 0.2
+      }
+    },
+    {
+      "id": "12",
+      "who": "patient",
+      "text": "Last night I felt hot, so I checked. It was one hundred and one.",
+      "display": "Last night I felt hot, so I checked. It was 101.",
+      "note": {
+        "label": "Fever 101°F",
+        "level": "yellow"
+      }
+    },
+    {
+      "id": "13",
+      "who": "asha",
+      "text": "Thank you for checking. Is it still around one hundred and one today?",
+      "display": "Thank you for checking. Is it still around 101 today?",
+      "latency": {
+        "heard": 1.0,
+        "thought": 0.58,
+        "spoke": 0.21
+      }
+    },
+    {
+      "id": "14",
+      "who": "patient",
+      "text": "This morning it was a hundred point five. I still feel a bit warm.",
+      "display": "This morning it was 100.5. I still feel a bit warm."
+    },
+    {
+      "id": "15",
+      "who": "asha",
+      "text": "Okay. Which tablets do you take in the morning?",
+      "latency": {
+        "heard": 1.0,
+        "thought": 0.6,
+        "spoke": 0.2
+      }
+    },
+    {
+      "id": "16",
+      "who": "patient",
+      "text": "The antibiotic, the pain tablet, and the blood thinner.",
+      "note": {
+        "label": "Medicines on track",
+        "level": "green"
+      }
+    },
+    {
+      "id": "17",
+      "who": "asha",
+      "text": "That's right. Any pain or swelling in your calf, or any trouble breathing?",
+      "latency": {
+        "heard": 1.0,
+        "thought": 0.56,
+        "spoke": 0.2
+      }
+    },
+    {
+      "id": "18",
+      "who": "patient",
+      "text": "No, nothing like that.",
+      "note": {
+        "label": "No calf pain or breathlessness",
+        "level": "green"
+      }
+    },
+    {
+      "id": "19",
+      "who": "asha",
+      "text": "Good. Because of the fever, I'm asking your nurse to call you back within three hours.",
+      "latency": {
+        "heard": 1.0,
+        "thought": 0.63,
+        "spoke": 0.2
+      }
+    },
+    {
+      "id": "20",
+      "who": "patient",
+      "text": "Okay. Should I do anything until then?"
+    },
+    {
+      "id": "21",
+      "who": "asha",
+      "text": "Keep taking your medicines as prescribed. If you get chest pain or trouble breathing, call one zero eight right away.",
+      "display": "Keep taking your medicines as prescribed. If you get chest pain or trouble breathing, call 108 right away.",
+      "latency": {
+        "heard": 1.0,
+        "thought": 0.59,
+        "spoke": 0.21
+      }
+    },
+    {
+      "id": "22",
+      "who": "patient",
+      "text": "Okay. Thank you, Asha."
+    },
+    {
+      "id": "23",
+      "who": "asha",
+      "text": "You're welcome. Please take care, and expect your nurse's call soon. Goodbye.",
+      "latency": {
+        "heard": 1.0,
+        "thought": 0.57,
+        "spoke": 0.2
+      }
+    }
+  ]
+}

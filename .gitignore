@@ -1,0 +1,37 @@
+# --- Secrets: never commit ---
+.env
+.env.*
+!.env.example
+
+# --- Local data, not published ---
+recordings/
+transcripts/
+eval-runs/
+synthetic-patients/
+
+# --- Python ---
+__pycache__/
+*.py[oc]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# --- Node (dashboard) ---
+node_modules/
+.next/
+
+# --- Editors and OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Agent: daily call counter (web mode) ---
+agent/call_count.json
+
+# --- Local tool settings ---
+.claude/
+
+# --- Design source files, not used by the code ---
+nalama_asha_asset_pack/

@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+/* Palette: warm paper, dark ink, one deep green accent. */
+@theme {
+  --color-paper: #f7f0e3;
+  --color-sand: #ecdcc2;
+  --color-sand-deep: #dcc6a3;
+  --color-ink: #1f1b16;
+  --color-ink-soft: #5c5348;
+  --color-line: #e2d3ba;
+  --color-leaf: #17834a;
+  --color-leaf-bright: #22a55e;
+  --color-leaf-tint: #dcefdf;
+  --color-alarm: #c2410c;
+
+  --font-display: var(--font-bricolage), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-hanken), ui-sans-serif, sans-serif;
+  --font-tamil: var(--font-anek-tamil), var(--font-hanken), sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Tamil text always uses the Tamil font. */
+:lang(ta) {
+  font-family: var(--font-tamil);
+}
+
+/* Faint paper grain over the whole page. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Asha's voice wave ---------- */
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 0.28em;
+  height: 100%;
+}
+.wave span {
+  display: block;
+  width: 0.16em;
+  height: 18%;
+  border-radius: 999px;
+  background: currentColor;
+  transition: height 0.4s ease;
+}
+.wave[data-active="true"] span {
+  animation: wave 1.1s ease-in-out infinite;
+}
+.wave[data-active="true"] span:nth-child(2n) { animation-duration: 0.9s; }
+.wave[data-active="true"] span:nth-child(3n) { animation-duration: 1.3s; }
+.wave[data-active="true"] span:nth-child(5n) { animation-duration: 0.75s; }
+
+@keyframes wave {
+  0%, 100% { height: 18%; }
+  50% { height: 78%; }
+}
+
+/* ---------- Page-load reveal ---------- */
+.rise {
+  opacity: 0;
+  transform: translateY(18px);
+  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+@keyframes rise {
+  to { opacity: 1; transform: none; }
+}
+
+/* Listening pulse on the call avatar. */
+@keyframes halo {
+  0% { box-shadow: 0 0 0 0 rgb(23 131 74 / 0.35); }
+  100% { box-shadow: 0 0 0 18px rgb(23 131 74 / 0); }
+}
+.halo {
+  animation: halo 1.6s ease-out infinite;
+}
+
+/* New transcript line. */
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.bubble-in {
+  animation: bubble-in 0.35s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .rise, .bubble-in { animation: none; opacity: 1; transform: none; }
+  .wave[data-active="true"] span, .halo { animation: none; }
+  .wave[data-active="true"] span { height: 50%; }
+}
+
+/* Hero: the wavy underline under "calls" drifts sideways, like a sound wave. */
+.wavy-line {
+  animation: wavy-drift 2.4s linear infinite;
+}
+@keyframes wavy-drift {
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wavy-line { animation: none; }
+}
+
+/* Care journey: the phone shakes while ringing. */
+@keyframes ring-shake {
+  0%, 50%, 100% { transform: rotate(0); }
+  10%, 30% { transform: rotate(-12deg); }
+  20%, 40% { transform: rotate(12deg); }
+}
+.ring-shake {
+  animation: ring-shake 0.9s ease-in-out infinite, halo 1.6s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring-shake { animation: none; }
+}
+
+/* ---------------- Asha, the character ---------------- */
+.asha-float {
+  animation: asha-float 6.5s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: 200px 220px;
+}
+@keyframes asha-float {
+  0%, 100% { transform: translateY(0) rotate(-2.5deg); }
+  50% { transform: translateY(-14px) rotate(2deg); }
+}
+.asha-shadow {
+  animation: asha-shadow 6.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes asha-shadow {
+  50% { transform: scale(0.84); opacity: 0.14; }
+}
+.asha-ribbon {
+  animation: asha-ribbon 5s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: 200px 262px;
+}
+[data-mood="speaking"] .asha-ribbon { animation-duration: 1.8s; }
+[data-mood="listening"] .asha-ribbon { animation-duration: 8s; }
+@keyframes asha-ribbon {
+  0%, 100% { transform: rotate(-3deg) translateY(0); }
+  50% { transform: rotate(3deg) translateY(-5px); }
+}
+.asha-face { animation: asha-face-in 0.35s ease-out both; }
+@keyframes asha-face-in {
+  from { opacity: 0; transform: translateY(3px); }
+}
+.asha-lean { transform: translate(8px, 3px); }
+.asha-blink {
+  animation: asha-blink 4.6s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes asha-blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+.asha-talk {
+  animation: asha-talk 0.34s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes asha-talk {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1); }
+}
+.asha-sound path { animation: asha-sound 1.2s ease-in-out infinite; }
+.asha-sound path:nth-child(2) { animation-delay: 0.2s; }
+@keyframes asha-sound {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.9; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .asha-float, .asha-shadow, .asha-ribbon, .asha-face, .asha-blink, .asha-talk, .asha-sound path { animation: none; }
+}

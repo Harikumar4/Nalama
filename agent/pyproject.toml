@@ -1,0 +1,20 @@
+[project]
+name = "nalama-agent"
+version = "0.1.0"
+description = "Nalama voice agent: post-surgery follow-up calls"
+requires-python = ">=3.12"
+dependencies = [
+    "livekit-agents[anthropic,sarvam,silero]~=1.9",
+    "python-dotenv>=1.2.4",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
