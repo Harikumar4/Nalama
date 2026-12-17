@@ -47,7 +47,6 @@ export function CallControls({
     <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
       <p className="text-sm text-ink-soft">
         {kind === "sample" ? "Sample call ended" : "Call ended"} · {CallUtil.clock(elapsed)}
-        {kind === "live" && " · transcript not saved"}
         {notice && (
           <>
             <br />

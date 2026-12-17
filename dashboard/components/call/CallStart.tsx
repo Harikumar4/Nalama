@@ -71,7 +71,7 @@ export function CallStart({
         <p className="text-center text-xs leading-relaxed text-ink-soft">
           Sample: a scripted call in Asha&apos;s real voice, about 2 minutes. Turn your sound on.
           <br />
-          Live: uses your microphone, up to 5 minutes. Transcripts are never saved.
+          Live: uses your microphone, up to 5 minutes.
         </p>
       )}
     </div>

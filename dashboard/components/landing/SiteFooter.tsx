@@ -1,6 +1,6 @@
 /**
  * Description:
- *   The footer: what the project is, and that transcripts are never saved.
+ *   The footer: what the project is.
  * Returns:
  *   The footer element.
  */
@@ -12,7 +12,6 @@ export function SiteFooter() {
           <span className="font-display font-bold text-ink">Nalama</span> · a portfolio project, not a
           medical device.
         </span>
-        <span>Call transcripts are shown on screen only and never saved.</span>
       </div>
     </footer>
   );
