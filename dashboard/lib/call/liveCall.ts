@@ -22,6 +22,10 @@ import { CallUtil } from "@/lib/call/util";
  *   own words arrive the same way from the agent. Asha's state is a participant attribute.
  *   A reply's latency arrives after its first audio, so it attaches to Asha's latest line, or
  *   waits for her next one if hers hasn't shown yet.
+ *   Each start gets a run number and end bumps it, so a start that is still waiting on the
+ *   mic, the token or the room when the visitor hangs up tears down what it made and stops,
+ *   instead of bringing the call back. Hanging up mid-connect makes LiveKit reject the
+ *   connect, so a cancelled run swallows that error rather than reporting a failure.
  */
 export class LiveCall {
   room: Room | null = null;
@@ -29,6 +33,7 @@ export class LiveCall {
   audio: HTMLMediaElement[] = [];
   lines: Line[] = [];
   pendingLatency: Latency | null = null;
+  run = 0;
 
   /**
    * Description:
@@ -51,17 +56,24 @@ export class LiveCall {
    *   ConnectionFailedError: the token route, the network or the room refused the call.
    */
   async start(language: Language): Promise<void> {
+    const run = ++this.run;
     this.lines = [];
     this.pendingLatency = null;
-    this.mic = await this.openMic();
+    const mic = await this.openMic();
+    if (this.cancelled(run)) return mic.stop();
+    this.mic = mic;
     try {
       const grant = await this.fetchToken(language);
+      if (this.cancelled(run)) return;
       const room = new Room();
       this.room = room;
       this.listen(room);
       await room.connect(grant.url, grant.token);
-      await room.localParticipant.publishTrack(this.mic);
+      if (this.cancelled(run)) return void (await room.disconnect());
+      await room.localParticipant.publishTrack(mic);
+      if (this.cancelled(run)) return void (await room.disconnect());
     } catch (error) {
+      if (this.cancelled(run)) return;
       await this.end();
       if (error instanceof ConnectionFailedError || error instanceof TooManyCallsError) throw error;
       throw new ConnectionFailedError(error instanceof Error ? error.message : String(error));
@@ -71,9 +83,22 @@ export class LiveCall {
 
   /**
    * Description:
+   *   Tells whether end was called since a start began.
+   * Args:
+   *   run: the run number that start took.
+   * Returns:
+   *   True when the call was hung up in the meantime.
+   */
+  cancelled(run: number): boolean {
+    return this.run !== run;
+  }
+
+  /**
+   * Description:
    *   Leaves the room and releases the mic and speakers. Safe to call twice.
    */
   async end(): Promise<void> {
+    this.run++;
     const room = this.room;
     this.room = null;
     this.mic?.stop();

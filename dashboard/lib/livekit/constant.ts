@@ -3,7 +3,9 @@
  *   Values for issuing LiveKit tokens, defined once.
  *   ROOM_PREFIX: every web call gets a fresh room named with this prefix and a random id.
  *   IDENTITY_PREFIX: the visitor's participant identity.
- *   TOKEN_TTL: how long the token stays valid, long enough to join and talk for 5 minutes.
+ *   TOKEN_TTL: how long the token stays valid. Only the join needs it, which takes a second,
+ *   and a token that stays valid lets the same visitor rejoin the emptied room and dispatch a
+ *   fresh Asha each time, so it is kept short.
  *   EMPTY_TIMEOUT_S: the room closes this soon after the last participant leaves.
  *   MAX_PARTICIPANTS: the visitor and Asha.
  *   DISPATCH_NAME: the name Asha's agent server registers under. Fixed and separate from the
@@ -18,7 +20,7 @@
 export class LiveKitConstant {
   static readonly ROOM_PREFIX = "web";
   static readonly IDENTITY_PREFIX = "visitor";
-  static readonly TOKEN_TTL = "15m";
+  static readonly TOKEN_TTL = "2m";
   static readonly EMPTY_TIMEOUT_S = 60;
   static readonly MAX_PARTICIPANTS = 2;
   static readonly DISPATCH_NAME = "nalama";

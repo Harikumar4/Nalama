@@ -1,5 +1,5 @@
 import { LiveKitConstant } from "@/lib/livekit/constant";
-import { BadLanguageError, TokenConfigError } from "@/lib/livekit/error";
+import { BadLanguageError, BadRequestError, TokenConfigError } from "@/lib/livekit/error";
 import type { LiveKitEnv, TokenLanguage } from "@/lib/livekit/type";
 
 /**
@@ -46,16 +46,41 @@ export class TokenUtil {
    * Returns:
    *   A supported language code.
    * Throws:
+   *   BadRequestError: the body isn't a JSON object.
    *   BadLanguageError: the body names a language the route doesn't offer.
    */
   static async language(request: Request): Promise<TokenLanguage> {
     const text = await request.text();
     if (!text.trim()) return LiveKitConstant.LANGUAGES[0];
-    const body = JSON.parse(text) as { language?: unknown };
+    const body = TokenUtil.parseBody(text);
     const value = body.language ?? LiveKitConstant.LANGUAGES[0];
     const match = LiveKitConstant.LANGUAGES.find((code) => code === value);
     if (!match) throw new BadLanguageError(String(value));
     return match;
+  }
+
+  /**
+   * Description:
+   *   Parses a request body as a JSON object.
+   * Args:
+   *   text: the raw body.
+   * Returns:
+   *   The parsed object.
+   * Throws:
+   *   BadRequestError: the text isn't JSON, or the JSON isn't an object.
+   */
+  static parseBody(text: string): { language?: unknown } {
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch (error) {
+      if (error instanceof SyntaxError) throw new BadRequestError("Body is not valid JSON.");
+      throw error;
+    }
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+      throw new BadRequestError("Body must be a JSON object.");
+    }
+    return body as { language?: unknown };
   }
 
   /**

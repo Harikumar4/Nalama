@@ -18,6 +18,7 @@ from livekit.agents import AgentServer, JobContext, cli
 
 from call import (
     CallCap,
+    CallLifetime,
     DailyLimit,
     ReplyLatency,
     SessionBuilder,
@@ -50,15 +51,21 @@ async def entrypoint(ctx: JobContext) -> None:
     allowed = not web or DailyLimit.claim(settings.daily_call_limit)
     session = SessionBuilder.build(settings)
     StageMetric.attach(session)
-    SilenceWatcher(session, ctx, settings.default_language).attach()
+    lifetime = CallLifetime(session, ctx)
+    silence = SilenceWatcher(session, ctx, settings.default_language)
+    silence.attach()
+    lifetime.watch(silence)
     if web:
         ReplyLatency(session, ctx).attach()
+    lifetime.attach()
     await session.start(agent=NalamaAgent(settings), room=ctx.room)
     if not allowed:
         await DailyLimit.refuse(session, ctx, settings.default_language)
         return
     if web:
-        CallCap(session, ctx, settings.default_language).start()
+        cap = CallCap(session, ctx, settings.default_language)
+        cap.start()
+        lifetime.watch(cap)
     opening = ConversationLine.OPENING[settings.default_language]
     await session.say(opening.format(agent=settings.agent_name, hospital=settings.hospital_name))
 

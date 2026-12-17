@@ -1,8 +1,17 @@
 import json
 import logging
+import os
+import time
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from typing import TextIO
+
+try:
+    import msvcrt
+except ImportError:
+    msvcrt = None
+    import fcntl
 
 from livekit import rtc
 
@@ -12,35 +21,37 @@ from config import LanguageConstant, Settings
 logger = logging.getLogger(__name__)
 
 
-class CallCounterError(Exception):
+class CallLogLockError(Exception):
     """
     Description:
-        The daily call counter file can't be read.
+        The call log's lock could not be taken in time.
     """
 
 
 class CallLimitUtil:
     """
     Description:
-        Reads and writes the file that counts today's web calls.
+        Reads and appends to the file that records today's web calls. Each job runs in its own
+        process, and on Windows two appends at the same instant can lose one, so the read and
+        the append happen under a lock on the file itself.
     """
 
     @staticmethod
-    def counter_path() -> Path:
+    def log_path() -> Path:
         """
         Description:
-            Where the counter lives: next to `agent.py`, gitignored.
+            Where the call log lives: next to `agent.py`, gitignored.
 
         Returns:
-            The counter file's path.
+            The log file's path.
         """
-        return Path(__file__).resolve().parents[1] / CallLimit.COUNTER_FILE
+        return Path(__file__).resolve().parents[1] / CallLimit.LOG_FILE
 
     @staticmethod
     def today() -> str:
         """
         Description:
-            Today's date on this laptop's clock, the day the counter resets on.
+            Today's date, the key every call is counted under.
 
         Returns:
             The date as YYYY-MM-DD.
@@ -48,44 +59,110 @@ class CallLimitUtil:
         return date.today().isoformat()
 
     @staticmethod
-    def read_count(path: Path) -> int:
+    def count_lines(text: str) -> int:
         """
         Description:
-            How many web calls were taken today. A missing file or a file from another day
-            counts as zero.
+            Counts the lines in the log that carry today's date. Any other line, such as another
+            day's or one torn by a crash mid-write, is ignored.
 
         Args:
-            path: the counter file.
+            text: the whole log.
 
         Returns:
             Today's count.
+        """
+        today = CallLimitUtil.today()
+        return sum(1 for line in text.splitlines() if line.strip() == today)
 
-        Raises:
-            CallCounterError: the file exists but isn't valid JSON.
+    @staticmethod
+    def read_count(path: Path) -> int:
+        """
+        Description:
+            How many web calls were taken today. A missing file counts as zero.
+
+        Args:
+            path: the call log.
+
+        Returns:
+            Today's count.
         """
         if not path.exists():
             return 0
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            logger.exception("[CallLimitUtil.read_count] unreadable counter | path=%s", path)
-            raise CallCounterError("Call counter is unreadable.") from None
-        if data.get(CallLimit.DATE_KEY) != CallLimitUtil.today():
-            return 0
-        return int(data.get(CallLimit.COUNT_KEY, 0))
+        return CallLimitUtil.count_lines(path.read_text(encoding="utf-8", errors="replace"))
 
     @staticmethod
-    def write_count(path: Path, count: int) -> None:
+    def claim_slot(path: Path, limit: int) -> tuple[bool, int]:
         """
         Description:
-            Saves today's count.
+            Under a lock on the log, counts today's calls and, if one is left, records this one.
+            A torn last line gets its own line ending first, so it can't merge with the new one.
 
         Args:
-            path: the counter file.
-            count: the new count.
+            path: the call log.
+            limit: today's allowance.
+
+        Returns:
+            Whether the call may go ahead, and today's count including it if so.
         """
-        data = {CallLimit.DATE_KEY: CallLimitUtil.today(), CallLimit.COUNT_KEY: count}
-        path.write_text(json.dumps(data), encoding="utf-8")
+        with path.open("a+", encoding="utf-8", errors="replace") as log:
+            CallLimitUtil.lock(log)
+            try:
+                log.seek(0)
+                text = log.read()
+                count = CallLimitUtil.count_lines(text)
+                if count >= limit:
+                    return False, count
+                log.seek(0, os.SEEK_END)
+                if text and not text.endswith("\n"):
+                    log.write("\n")
+                log.write(CallLimitUtil.today() + "\n")
+                log.flush()
+                return True, count + 1
+            finally:
+                CallLimitUtil.unlock(log)
+
+    @staticmethod
+    def lock(log: TextIO) -> None:
+        """
+        Description:
+            Takes an exclusive lock on the log, waiting for whoever holds it. On Windows the
+            blocking lock gives up after ten tries a second apart, so it polls a non-blocking
+            one instead, until LOCK_TIMEOUT_S.
+
+        Args:
+            log: the open log file.
+
+        Raises:
+            CallLogLockError: the lock stayed taken for LOCK_TIMEOUT_S.
+        """
+        if msvcrt is None:
+            fcntl.flock(log.fileno(), fcntl.LOCK_EX)
+            return
+        deadline = time.monotonic() + CallLimit.LOCK_TIMEOUT_S
+        while True:
+            log.seek(0)
+            try:
+                msvcrt.locking(log.fileno(), msvcrt.LK_NBLCK, CallLimit.LOCK_BYTES)
+                return
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise CallLogLockError("Call log stayed locked.") from None
+                time.sleep(CallLimit.LOCK_RETRY_S)
+
+    @staticmethod
+    def unlock(log: TextIO) -> None:
+        """
+        Description:
+            Releases the lock taken by lock.
+
+        Args:
+            log: the open log file.
+        """
+        if msvcrt is not None:
+            log.seek(0)
+            msvcrt.locking(log.fileno(), msvcrt.LK_UNLCK, CallLimit.LOCK_BYTES)
+        else:
+            fcntl.flock(log.fileno(), fcntl.LOCK_UN)
 
 
 class WebCallUtil:

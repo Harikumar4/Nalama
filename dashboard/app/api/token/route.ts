@@ -1,4 +1,4 @@
-import { BadLanguageError, TokenConfigError, TooManyCallsError } from "@/lib/livekit/error";
+import { BadLanguageError, BadRequestError, TokenConfigError, TooManyCallsError } from "@/lib/livekit/error";
 import { TokenRateLimit } from "@/lib/livekit/rateLimit";
 import { TokenService } from "@/lib/livekit/token";
 import { TokenUtil } from "@/lib/livekit/util";
@@ -11,7 +11,7 @@ import { TokenUtil } from "@/lib/livekit/util";
  * Args:
  *   request: the incoming request, with an optional JSON body { language }.
  * Returns:
- *   200 with { success, url, token, room }, 400 for an unknown language, 429 when
+ *   200 with { success, url, token, room }, 400 for a malformed body or unknown language, 429 when
  *   rate-limited, or 503 when live calls aren't configured.
  */
 export async function POST(request: Request): Promise<Response> {
@@ -21,6 +21,9 @@ export async function POST(request: Request): Promise<Response> {
     const grant = await TokenService.issue(language);
     return Response.json({ success: true, ...grant });
   } catch (error) {
+    if (error instanceof BadRequestError) {
+      return Response.json({ success: false, error: error.name, msg: error.message }, { status: 400 });
+    }
     if (error instanceof BadLanguageError) {
       return Response.json(
         { success: false, error: error.name, msg: "That language isn't available yet." },

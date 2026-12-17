@@ -66,6 +66,7 @@ class CallEvent:
     METRICS = "metrics_collected"
     USER_STATE = "user_state_changed"
     USER_TRANSCRIBED = "user_input_transcribed"
+    SESSION_CLOSE = "close"
     USER_AWAY = "away"
     SILENT_REASON = "patient silent"
     TIME_UP_REASON = "call cap reached"
@@ -80,14 +81,19 @@ class CallLimit:
         MAX_CALL_S: the hard cap per call. The page shows the same 5-minute clock.
         GOODBYE_LEAD_S: Asha starts her goodbye this long before the cap, so the call ends by
         the cap rather than mid-sentence.
-        COUNTER_FILE: the gitignored file in `agent/` that counts today's web calls.
+        LOG_FILE: the gitignored file in `agent/` that records web calls, one date per line.
+        A line is appended per call under a file lock and today's lines are counted, so two
+        calls starting at once can neither corrupt it nor lose a line. A torn line is skipped.
+        LOCK_BYTES: the byte range locked on Windows, where a lock covers a range not a file.
+        LOCK_RETRY_S and LOCK_TIMEOUT_S: how often Windows retries the lock, and for how long.
     """
 
     MAX_CALL_S = 300
     GOODBYE_LEAD_S = 12
-    COUNTER_FILE = "call_count.json"
-    DATE_KEY = "date"
-    COUNT_KEY = "count"
+    LOG_FILE = "call_log.txt"
+    LOCK_BYTES = 1
+    LOCK_RETRY_S = 0.02
+    LOCK_TIMEOUT_S = 10
 
 
 class WebEvent:

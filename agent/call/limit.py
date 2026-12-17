@@ -4,7 +4,7 @@ import logging
 from livekit.agents import AgentSession, JobContext
 
 from call.constants import CallEvent, CallLimit, WebEvent
-from call.util import CallLimitUtil, WebCallUtil
+from call.util import CallLimitUtil, CallLogLockError, WebCallUtil
 from conversation import ConversationLine
 
 logger = logging.getLogger(__name__)
@@ -13,8 +13,10 @@ logger = logging.getLogger(__name__)
 class DailyLimit:
     """
     Description:
-        Caps how many web calls Asha takes per day while she runs on a laptop. The count lives
-        in a small gitignored file and resets with the date.
+        Caps how many web calls Asha takes per day while she runs on a laptop. Each call adds
+        a line to a small gitignored log, and today's lines are counted, all under a lock on
+        the file so calls that start in the same instant queue rather than race. If the lock
+        can't be taken the call is refused, so a stuck log can't let calls through uncounted.
     """
 
     @classmethod
@@ -28,17 +30,16 @@ class DailyLimit:
 
         Returns:
             True when the call may go ahead.
-
-        Raises:
-            CallCounterError: the counter file is unreadable.
         """
-        path = CallLimitUtil.counter_path()
-        count = CallLimitUtil.read_count(path)
-        if count >= limit:
+        try:
+            allowed, count = CallLimitUtil.claim_slot(CallLimitUtil.log_path(), limit)
+        except CallLogLockError:
+            logger.exception("[DailyLimit.claim] refused, log locked | limit=%s", limit)
+            return False
+        if not allowed:
             logger.info("[DailyLimit.claim] refused | today=%s limit=%s", count, limit)
             return False
-        CallLimitUtil.write_count(path, count + 1)
-        logger.info("[DailyLimit.claim] call allowed | today=%s limit=%s", count + 1, limit)
+        logger.info("[DailyLimit.claim] call allowed | today=%s limit=%s", count, limit)
         return True
 
     @staticmethod
@@ -86,6 +87,14 @@ class CallCap:
             Starts the clock.
         """
         self.task = asyncio.create_task(self.run())
+
+    def cancel(self) -> None:
+        """
+        Description:
+            Stops the clock, for a call that ended before the cap.
+        """
+        if self.task is not None and not self.task.done():
+            self.task.cancel()
 
     async def run(self) -> None:
         """

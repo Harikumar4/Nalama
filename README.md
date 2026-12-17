@@ -42,7 +42,7 @@ npm run dev
 
 Open http://localhost:3000. Live calls only work while the agent is running, and both sides must use the same LiveKit project. On Mac or Linux use `cp` in place of `copy`.
 
-The language switch on the page decides the language of a web call. `DEFAULT_LANGUAGE` in `agent/.env` applies to console mode only. `DAILY_CALL_LIMIT` caps web calls per day while the agent runs on a laptop.
+The language switch on the page decides the language of a web call. `DEFAULT_LANGUAGE` in `agent/.env` applies to console mode only. `DAILY_CALL_LIMIT` caps web calls per day while the agent runs on a laptop, counted in `agent/call_log.txt`.
 
 ## Checks
 

@@ -28,7 +28,7 @@ node_modules/
 Thumbs.db
 
 # --- Agent: daily call counter (web mode) ---
-agent/call_count.json
+agent/call_log.txt
 
 # --- Local tool settings ---
 .claude/

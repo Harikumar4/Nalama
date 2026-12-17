@@ -13,8 +13,9 @@ import { CallUtil } from "@/lib/call/util";
  *   far, the call clock, the language for the next call and any notice to show. The sample call plays through SamplePlayer.
  *   The live call runs through useLiveCall. A notice before the call connects sends the
  *   visitor back to the start buttons. One during the call shows once the call has ended.
- *   The clock counts from a start timestamp, and the 5-minute cutoff is checked in the timer
- *   callback rather than inside a state update, so React can't fire it twice.
+ *   The clock counts from a start timestamp kept in a ref, set once when the call goes live,
+ *   so a re-render can't reset it. The 5-minute cutoff is checked in the timer callback
+ *   rather than inside a state update, so React can't fire it twice.
  * Returns:
  *   The panel's state and its actions: setLanguage, startSample, startLive, endCall and back.
  */
@@ -27,6 +28,7 @@ export function useCallPanel() {
   const [shown, setShown] = useState<Line[]>([]);
   const [elapsed, setElapsed] = useState(0);
   const player = useRef<SamplePlayer | null>(null);
+  const startedAt = useRef(0);
 
   const finish = useCallback(() => {
     setAshaState("listening");
@@ -57,6 +59,7 @@ export function useCallPanel() {
     setNotice(null);
     setShown([]);
     setElapsed(0);
+    startedAt.current = 0;
     setPhase("connecting");
     setAshaState("listening");
   }, []);
@@ -84,9 +87,9 @@ export function useCallPanel() {
 
   useEffect(() => {
     if (phase !== "live") return;
-    const startedAt = Date.now();
+    startedAt.current ||= Date.now();
     const id = window.setInterval(() => {
-      const seconds = Math.floor((Date.now() - startedAt) / 1000);
+      const seconds = Math.floor((Date.now() - startedAt.current) / 1000);
       setElapsed(seconds);
       if (kind === "live" && seconds >= CallConstant.MAX_CALL_S) endCall();
     }, 1000);

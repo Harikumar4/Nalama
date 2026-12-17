@@ -68,6 +68,14 @@ class SilenceWatcher:
         if event.is_final and event.transcript.strip() and task is not None and not task.done():
             task.cancel()
 
+    def cancel(self) -> None:
+        """
+        Description:
+            Stops a running silence check, for a call that ended in the middle of one.
+        """
+        if self.is_checking() and self.check_task is not None:
+            self.check_task.cancel()
+
     def is_checking(self) -> bool:
         """
         Description:

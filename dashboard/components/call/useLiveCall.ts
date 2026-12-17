@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { ConnectionFailedError, MicDeniedError, TooManyCallsError } from "@/lib/call/error";
 import { LiveCall } from "@/lib/call/liveCall";
 import type { Language, LiveCallEvents } from "@/lib/call/type";
@@ -13,6 +13,7 @@ import type { Language, LiveCallEvents } from "@/lib/call/type";
  *   events: how the panel wants to hear about the call.
  * Returns:
  *   start, which asks for the mic and joins in the given language, and end, which hangs up.
+ *   The same object on every render, so effects that depend on it don't restart.
  */
 export function useLiveCall(events: LiveCallEvents) {
   const latest = useRef(events);
@@ -51,5 +52,5 @@ export function useLiveCall(events: LiveCallEvents) {
     return () => void current.current?.end();
   }, []);
 
-  return { start, end };
+  return useMemo(() => ({ start, end }), [start, end]);
 }
