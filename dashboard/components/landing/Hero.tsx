@@ -4,13 +4,6 @@ import { ArrowIcon } from "@/components/icon/ArrowIcon";
 import { BuiltWith } from "@/components/landing/BuiltWith";
 import { SiteNav } from "@/components/landing/SiteNav";
 
-/**
- * Description:
- *   The top of the page: navigation, the headline and buttons on the left, the Asha animation
- *   on the right, and the built-with strip underneath.
- * Returns:
- *   The hero section.
- */
 export function Hero() {
   return (
     <section className="relative bg-gradient-to-b from-sand via-[#f2e6d1] to-paper">

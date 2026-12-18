@@ -5,16 +5,6 @@ import { HeroConstant } from "@/lib/hero/constant";
 import { HeroUtil } from "@/lib/hero/util";
 import { IconConstant } from "@/lib/icon/constant";
 
-/**
- * Description:
- *   Step two: the phone rings ("Calling patient…"), then the call is on, with a moving voice
- *   wave.
- * Args:
- *   time: milliseconds into the loop.
- *   reduced: whether the visitor prefers less motion, which keeps the wave still.
- * Returns:
- *   The card.
- */
 export function CallCard({ time, reduced }: { time: number; reduced: boolean }) {
   const ringing = HeroUtil.between(time, HeroConstant.RINGING);
 

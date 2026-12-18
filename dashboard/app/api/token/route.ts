@@ -3,17 +3,6 @@ import { TokenRateLimit } from "@/lib/livekit/rateLimit";
 import { TokenService } from "@/lib/livekit/token";
 import { TokenUtil } from "@/lib/livekit/util";
 
-/**
- * Description:
- *   Issues a LiveKit token for a new web call. The body may name a language, else English.
- *   The server picks the room and the visitor's identity. Refuses when the visitor or the
- *   page has asked too often.
- * Args:
- *   request: the incoming request, with an optional JSON body { language }.
- * Returns:
- *   200 with { success, url, token, room }, 400 for a malformed body or unknown language, 429 when
- *   rate-limited, or 503 when live calls aren't configured.
- */
 export async function POST(request: Request): Promise<Response> {
   try {
     const language = await TokenUtil.language(request);

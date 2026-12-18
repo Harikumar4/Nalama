@@ -1,14 +1,6 @@
 import { HeroConstant } from "@/lib/hero/constant";
 import { HeroUtil } from "@/lib/hero/util";
 
-/**
- * Description:
- *   What Asha checks on the call, popping in one by one. The fever chip is amber.
- * Args:
- *   time: milliseconds into the loop.
- * Returns:
- *   The row of chips.
- */
 export function CheckChips({ time }: { time: number }) {
   return (
     <div className="absolute inset-x-0 top-[80%] flex flex-wrap justify-center gap-1.5 md:gap-2">

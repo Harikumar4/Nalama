@@ -11,13 +11,6 @@ import { useLoopClock } from "@/components/hero/useLoopClock";
 import { HeroConstant } from "@/lib/hero/constant";
 import { HeroUtil } from "@/lib/hero/util";
 
-/**
- * Description:
- *   The hero animation: Asha in the middle, with the story's cards appearing around her in
- *   order (see HeroConstant). Screen readers get a one-paragraph description instead.
- * Returns:
- *   The square scene.
- */
 export function HeroScene() {
   const { ref, reduced, time } = useLoopClock();
 

@@ -1,15 +1,6 @@
 import { ArrowIcon } from "@/components/icon/ArrowIcon";
 import type { Feature } from "@/lib/landing/type";
 
-/**
- * Description:
- *   One feature card, with an icon, its number, a short text and an arrow to the call section.
- * Args:
- *   feature: the card's content.
- *   number: its position, shown as 01, 02, 03.
- * Returns:
- *   The card.
- */
 export function FeatureCard({ feature, number }: { feature: Feature; number: number }) {
   return (
     <article className="group flex flex-col rounded-[28px] border border-line bg-gradient-to-b from-white/70 to-paper p-7 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-30px_rgb(31_27_22/0.45)]">

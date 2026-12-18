@@ -3,19 +3,6 @@ import { AshaFace } from "@/components/asha/AshaFace";
 import { AshaConstant } from "@/lib/asha/constant";
 import type { Mood } from "@/lib/asha/type";
 
-/**
- * Description:
- *   Asha, the character: a soft green orb with a sound ribbon around her. Based on the asset
- *   pack's character reference, redrawn so the ribbon wraps below her face instead of across
- *   it. The ribbon is drawn in two halves: the back half behind her body, the front half in
- *   front of it. Little sound marks appear while she speaks. Motion lives in globals.css
- *   (asha-* classes). Gradient ids come from useId, so two Ashas on a page don't clash.
- * Args:
- *   mood: her expression.
- *   className: size and position.
- * Returns:
- *   The SVG character.
- */
 export function Asha({ mood, className }: { mood: Mood; className?: string }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const body = `b${id}`;

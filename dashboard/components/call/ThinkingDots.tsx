@@ -1,9 +1,3 @@
-/**
- * Description:
- *   Three bouncing dots shown while Asha thinks.
- * Returns:
- *   The dots.
- */
 export function ThinkingDots() {
   return (
     <div className="flex gap-1.5 px-2 py-1" aria-label="Asha is thinking">

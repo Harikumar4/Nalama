@@ -3,18 +3,6 @@ import { CallConstant } from "@/lib/call/constant";
 import type { AshaState, Kind, Phase } from "@/lib/call/type";
 import { CallUtil } from "@/lib/call/util";
 
-/**
- * Description:
- *   Asha's avatar, name and status, a "Sample" tag during the sample call, and the call
- *   clock. The 5-minute cap shows only for live calls.
- * Args:
- *   phase: where the call is.
- *   kind: sample or live.
- *   ashaState: what Asha is doing.
- *   elapsed: seconds since the call connected.
- * Returns:
- *   The header row.
- */
 export function CallHeader({
   phase,
   kind,

@@ -2,15 +2,6 @@ import { CallConstant } from "@/lib/call/constant";
 import type { Line } from "@/lib/call/type";
 import { CallUtil } from "@/lib/call/util";
 
-/**
- * Description:
- *   What Asha heard so far and the alert level it adds up to. The rules engine fills this in
- *   later. For now the notes come from the sample script.
- * Args:
- *   lines: the lines shown so far.
- * Returns:
- *   The two summary cards.
- */
 export function CallSummary({ lines }: { lines: Line[] }) {
   const notes = CallUtil.notesOf(lines);
   const level = notes.some((note) => note.level === "yellow") ? "yellow" : "green";

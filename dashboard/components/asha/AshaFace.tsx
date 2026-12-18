@@ -2,16 +2,6 @@ import { AshaEye } from "@/components/asha/AshaEye";
 import { AshaConstant } from "@/lib/asha/constant";
 import type { Mood } from "@/lib/asha/type";
 
-/**
- * Description:
- *   Asha's eyes, brows and mouth for each mood. Concerned means attentive and caring, never
- *   frightened or cross: the inner ends of her brows lift. Reassuring closes her eyes into
- *   happy arcs.
- * Args:
- *   mood: her expression.
- * Returns:
- *   The face shapes.
- */
 export function AshaFace({ mood }: { mood: Mood }) {
   const line = { fill: "none", stroke: AshaConstant.INK, strokeLinecap: "round" as const };
 

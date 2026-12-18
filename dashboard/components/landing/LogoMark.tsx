@@ -1,11 +1,5 @@
 import { LandingConstant } from "@/lib/landing/constant";
 
-/**
- * Description:
- *   The Nalama logo mark: three still bars of a voice wave in a dark circle.
- * Returns:
- *   The mark.
- */
 export function LogoMark() {
   return (
     <span className="grid size-9 place-items-center rounded-full bg-ink text-paper">

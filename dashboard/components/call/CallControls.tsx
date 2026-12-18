@@ -3,20 +3,6 @@ import { CallConstant } from "@/lib/call/constant";
 import type { Kind, NoticeKind, Phase } from "@/lib/call/type";
 import { CallUtil } from "@/lib/call/util";
 
-/**
- * Description:
- *   The End call button during a call. Once it ends: how long it lasted, why Asha ended it
- *   when she did, and a Back button.
- * Args:
- *   phase: where the call is.
- *   kind: sample or live.
- *   elapsed: seconds the call lasted.
- *   notice: why the call ended, if Asha ended it.
- *   onEnd: ends the call.
- *   onBack: returns to the start buttons.
- * Returns:
- *   The controls row.
- */
 export function CallControls({
   phase,
   kind,

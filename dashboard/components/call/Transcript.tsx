@@ -5,16 +5,6 @@ import { Bubble } from "@/components/call/Bubble";
 import { ThinkingDots } from "@/components/call/ThinkingDots";
 import type { AshaState, Line, Phase } from "@/lib/call/type";
 
-/**
- * Description:
- *   The live transcript. Keeps the newest line in view and shows dots while Asha thinks.
- * Args:
- *   phase: where the call is.
- *   ashaState: what Asha is doing.
- *   lines: the lines shown so far.
- * Returns:
- *   The scrolling transcript box.
- */
 export function Transcript({
   phase,
   ashaState,

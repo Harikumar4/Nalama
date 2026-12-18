@@ -4,14 +4,6 @@ import { HeroConstant } from "@/lib/hero/constant";
 import { HeroUtil } from "@/lib/hero/util";
 import { IconConstant } from "@/lib/icon/constant";
 
-/**
- * Description:
- *   Step one of the story: the discharge summary arrives, then the follow-up calls are booked.
- * Args:
- *   time: milliseconds into the loop.
- * Returns:
- *   The card.
- */
 export function DischargeCard({ time }: { time: number }) {
   const booked = time >= HeroConstant.BOOKED_AT;
 
