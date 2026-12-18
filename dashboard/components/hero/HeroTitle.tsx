@@ -1,12 +1,5 @@
 import { WavyWord } from "@/components/hero/WavyWord";
 
-/**
- * Description:
- *   The hero headline with the Tamil chip above it. "calls" has a moving green wavy
- *   underline, the hint that this is about voice.
- * Returns:
- *   The chip and the h1.
- */
 export function HeroTitle() {
   return (
     <>

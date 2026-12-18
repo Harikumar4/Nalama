@@ -1,15 +1,6 @@
 import { LatencyChip } from "@/components/call/LatencyChip";
 import type { Line } from "@/lib/call/type";
 
-/**
- * Description:
- *   One line of the transcript. Asha's lines sit left, the patient's right. Under a patient
- *   line: what Asha noted. Under Asha's line: how long she took to hear, think and speak.
- * Args:
- *   line: the line to show.
- * Returns:
- *   The chat bubble.
- */
 export function Bubble({ line }: { line: Line }) {
   const asha = line.who === "asha";
   return (

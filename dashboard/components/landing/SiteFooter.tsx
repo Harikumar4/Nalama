@@ -1,9 +1,3 @@
-/**
- * Description:
- *   The footer: what the project is.
- * Returns:
- *   The footer element.
- */
 export function SiteFooter() {
   return (
     <footer className="mx-auto max-w-6xl px-5 pb-10 pt-6 md:px-8">

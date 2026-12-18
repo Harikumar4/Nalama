@@ -23,17 +23,6 @@ export const metadata: Metadata = {
     "Asha is an AI voice agent that phones patients after surgery, in Tamil and English, listens for warning signs and alerts their nurse.",
 };
 
-/**
- * Description:
- *   The page shell with its three fonts. Display: heavy, characterful headlines. Body: calm
- *   and readable. Tamil: Anek Tamil, so Tamil script sits well next to the Latin fonts.
- *   The fonts and metadata stay at module level because Next.js requires it there, the one
- *   allowed exception to the module-level rule.
- * Args:
- *   children: the route's page.
- * Returns:
- *   The html element.
- */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${tamil.variable} antialiased`}>

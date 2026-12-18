@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* Palette: warm paper, dark ink, one deep green accent. */
 @theme {
   --color-paper: #f7f0e3;
   --color-sand: #ecdcc2;
@@ -28,12 +27,10 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Tamil text always uses the Tamil font. */
 :lang(ta) {
   font-family: var(--font-tamil);
 }
 
-/* Faint paper grain over the whole page. */
 body::before {
   content: "";
   position: fixed;
@@ -44,7 +41,6 @@ body::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* ---------- Asha's voice wave ---------- */
 .wave {
   display: flex;
   align-items: center;
@@ -71,7 +67,6 @@ body::before {
   50% { height: 78%; }
 }
 
-/* ---------- Page-load reveal ---------- */
 .rise {
   opacity: 0;
   transform: translateY(18px);
@@ -81,7 +76,6 @@ body::before {
   to { opacity: 1; transform: none; }
 }
 
-/* Listening pulse on the call avatar. */
 @keyframes halo {
   0% { box-shadow: 0 0 0 0 rgb(23 131 74 / 0.35); }
   100% { box-shadow: 0 0 0 18px rgb(23 131 74 / 0); }
@@ -90,7 +84,6 @@ body::before {
   animation: halo 1.6s ease-out infinite;
 }
 
-/* New transcript line. */
 @keyframes bubble-in {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to { opacity: 1; transform: none; }
@@ -106,7 +99,6 @@ body::before {
   .wave[data-active="true"] span { height: 50%; }
 }
 
-/* Hero: the wavy underline under "calls" drifts sideways, like a sound wave. */
 .wavy-line {
   animation: wavy-drift 2.4s linear infinite;
 }
@@ -117,7 +109,6 @@ body::before {
   .wavy-line { animation: none; }
 }
 
-/* Care journey: the phone shakes while ringing. */
 @keyframes ring-shake {
   0%, 50%, 100% { transform: rotate(0); }
   10%, 30% { transform: rotate(-12deg); }
@@ -130,7 +121,6 @@ body::before {
   .ring-shake { animation: none; }
 }
 
-/* ---------------- Asha, the character ---------------- */
 .asha-float {
   animation: asha-float 6.5s ease-in-out infinite;
   transform-box: view-box;

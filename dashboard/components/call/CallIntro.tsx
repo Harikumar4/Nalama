@@ -1,12 +1,5 @@
 import { CallConstant } from "@/lib/call/constant";
 
-/**
- * Description:
- *   The left side of the "Try it" section: what to do, things to say on a live call, and
- *   headline numbers.
- * Returns:
- *   The intro column.
- */
 export function CallIntro() {
   return (
     <div className="md:col-span-5">

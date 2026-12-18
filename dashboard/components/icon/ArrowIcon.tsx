@@ -1,13 +1,5 @@
 import { IconConstant } from "@/lib/icon/constant";
 
-/**
- * Description:
- *   An arrow pointing up and to the right.
- * Args:
- *   className: extra classes, for example a hover rotation.
- * Returns:
- *   The icon.
- */
 export function ArrowIcon({ className = "" }: { className?: string }) {
   return (
     <svg

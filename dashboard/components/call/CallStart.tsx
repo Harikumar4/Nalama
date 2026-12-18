@@ -3,20 +3,6 @@ import { PlayIcon } from "@/components/icon/PlayIcon";
 import { CallConstant } from "@/lib/call/constant";
 import type { Language, NoticeKind } from "@/lib/call/type";
 
-/**
- * Description:
- *   The two ways to start: hear the sample call or call Asha live, with a language switch that
- *   applies to both. Shows a notice when a live call couldn't start, for example because the
- *   microphone was refused.
- * Args:
- *   language: the language the next call, sample or live, will be in.
- *   notice: the failure to explain, if any.
- *   onLanguage: picks the call language.
- *   onSample: starts the sample call.
- *   onLive: starts the live call.
- * Returns:
- *   The start buttons and the note under them.
- */
 export function CallStart({
   language,
   notice,
