@@ -1,12 +1,6 @@
 import { FeatureCard } from "@/components/landing/FeatureCard";
 import { LandingConstant } from "@/lib/landing/constant";
 
-/**
- * Description:
- *   The "What she does" section: why the calls matter, and three feature cards.
- * Returns:
- *   The section.
- */
 export function WhatSheDoes() {
   return (
     <section id="what" className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-28">

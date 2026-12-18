@@ -1,11 +1,5 @@
 import { LandingConstant } from "@/lib/landing/constant";
 
-/**
- * Description:
- *   The built-with strip under the hero, in place of partner logos.
- * Returns:
- *   The strip.
- */
 export function BuiltWith() {
   return (
     <div id="built" className="mx-auto max-w-6xl px-5 md:px-8">

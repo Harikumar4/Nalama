@@ -1,18 +1,5 @@
 import type { ReactNode } from "react";
 
-/**
- * Description:
- *   A small card that slides in from one side and fades out when hidden. The patient tone is
- *   a green speech bubble. The card tone is a frosted white card.
- * Args:
- *   show: whether the card is visible.
- *   className: its position and width in the scene.
- *   from: the side it slides in from.
- *   tone: card or patient.
- *   children: the card's content.
- * Returns:
- *   The card.
- */
 export function FloatCard({
   show,
   className,

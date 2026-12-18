@@ -7,13 +7,6 @@ import { CallSummary } from "@/components/call/CallSummary";
 import { Transcript } from "@/components/call/Transcript";
 import { useCallPanel } from "@/components/call/useCallPanel";
 
-/**
- * Description:
- *   The call panel: Asha's header, then either the two start buttons or the running call
- *   with its transcript, summary and controls.
- * Returns:
- *   The panel card.
- */
 export function CallPanel() {
   const call = useCallPanel();
 

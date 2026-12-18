@@ -2,24 +2,6 @@ import sampleEn from "@/lib/call/sampleCall.en.json";
 import sampleTa from "@/lib/call/sampleCall.ta.json";
 import type { AshaState, Language, Line, NoticeKind, Phase } from "@/lib/call/type";
 
-/**
- * Description:
- *   Values for the call panel, defined once.
- *   MAX_CALL_S: the 5-minute cap on live calls.
- *   LANGUAGES: the languages both calls can be in, English first as the default.
- *   TRY_SAYING: things to say on a live call, in English.
- *   SAMPLE and CLIP_DIR: the scripted sample call per language, voiced with Asha's real
- *   Sarvam voices (public/sample/<lang>).
- *   CONNECT_DELAY_MS, PATIENT_PAUSE_MS and END_PAUSE_MS pace the sample like a real call.
- *   PATIENT_PAUSE_MS is how long the patient takes to start answering. It was 450 ms, which
- *   made the sample feel rushed next to a live call, so it is now closer to a real pause.
- *   FALLBACK_BASE_MS and FALLBACK_PER_CHAR_MS: how long a line stays when the browser blocks
- *   its audio, about as long as it would take to say.
- *   TOKEN_URL: the route that issues a LiveKit token. EVENT_TOPIC and TRANSCRIPTION_TOPIC:
- *   the data topics Asha's events and both sides' transcripts arrive on. AGENT_STATE_ATTRIBUTE
- *   and SEGMENT_ATTRIBUTE: the LiveKit attributes that carry Asha's state and a transcript
- *   segment's id. NOTICE: what the visitor reads for each known failure or polite ending.
- */
 export class CallConstant {
   static readonly MAX_CALL_S = 5 * 60;
   static readonly LANGUAGES: { code: Language; label: string }[] = [

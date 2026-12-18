@@ -1,18 +1,5 @@
 import type { CheckItem, MoodStep, Outcome, TimeWindow } from "@/lib/hero/type";
 
-/**
- * Description:
- *   The hero story, a 15 s loop around Asha. All times are milliseconds into the loop.
- *   The discharge summary comes in and calls are booked (day 2, 7, 14). Asha calls, checks
- *   wound, pain, fever and medicines, the rules pick green, yellow or red, and the nurse is
- *   alerted and calls back. Cards fade in and out with CSS transitions. The clock only flips
- *   which ones are showing.
- *   STILL_MS: the frame shown to visitors who prefer less motion.
- *   TICK_MS and MAX_STEP_MS: the clock ticks every 80 ms on real elapsed time, capped per tick
- *   so a paused tab doesn't jump ahead.
- *   VISIBLE_THRESHOLD: the loop plays only while at least this share of the scene is on screen.
- *   UNDERLINE_WAVE: the wavy line under "calls" in the headline, on a 400 by 20 canvas.
- */
 export class HeroConstant {
   static readonly LOOP_MS = 15000;
   static readonly STILL_MS = 12600;

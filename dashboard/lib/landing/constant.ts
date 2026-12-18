@@ -1,12 +1,6 @@
 import { IconConstant } from "@/lib/icon/constant";
 import type { Feature, NavLink } from "@/lib/landing/type";
 
-/**
- * Description:
- *   Content for the landing page, a single scroll page.
- *   BUILT_WITH: the stack, shown in place of partner logos.
- *   LOGO_BARS: heights, in percent, of the three bars in the logo mark, a still voice wave.
- */
 export class LandingConstant {
   static readonly NAV_LINKS: NavLink[] = [
     { href: "#what", label: "What she does" },

@@ -1,10 +1,3 @@
-/**
- * Description:
- *   Drawing values for Asha, on a 400 by 400 canvas.
- *   INK: the colour of her eyes, brows and mouth.
- *   BODY: the outline of her soft, slightly uneven orb body.
- *   BLUSH_OPACITY: her cheeks warm up when she reassures.
- */
 export class AshaConstant {
   static readonly INK = "#1f4a36";
   static readonly BODY =

@@ -4,15 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/components/ui/useReducedMotion";
 import { HeroConstant } from "@/lib/hero/constant";
 
-/**
- * Description:
- *   The hero loop's clock. It advances on real elapsed time, only while the scene is on screen
- *   and the tab is visible. For visitors who prefer less motion it stays on one still frame.
- * Returns:
- *   ref: attach to the scene, so the clock knows when it's on screen.
- *   reduced: whether the visitor prefers less motion.
- *   time: milliseconds into the loop.
- */
 export function useLoopClock() {
   const reduced = useReducedMotion();
   const [clock, setClock] = useState(0);

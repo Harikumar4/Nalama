@@ -1,14 +1,6 @@
 import { HeroConstant } from "@/lib/hero/constant";
 import { HeroUtil } from "@/lib/hero/util";
 
-/**
- * Description:
- *   The three alert levels appear, then the rules pick one: yellow grows, the others fade.
- * Args:
- *   time: milliseconds into the loop.
- * Returns:
- *   The row of level pills.
- */
 export function OutcomePills({ time }: { time: number }) {
   const picked = time >= HeroConstant.PICK_AT;
 

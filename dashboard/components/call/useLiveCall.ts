@@ -5,16 +5,6 @@ import { ConnectionFailedError, MicDeniedError, TooManyCallsError } from "@/lib/
 import { LiveCall } from "@/lib/call/liveCall";
 import type { Language, LiveCallEvents } from "@/lib/call/type";
 
-/**
- * Description:
- *   Runs a live call with Asha for the panel. Owns one LiveCall across renders and turns its
- *   known failures into notices. Leaving the page ends the call.
- * Args:
- *   events: how the panel wants to hear about the call.
- * Returns:
- *   start, which asks for the mic and joins in the given language, and end, which hangs up.
- *   The same object on every render, so effects that depend on it don't restart.
- */
 export function useLiveCall(events: LiveCallEvents) {
   const latest = useRef(events);
   const call = useRef<LiveCall | null>(null);

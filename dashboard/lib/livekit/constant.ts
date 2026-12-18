@@ -1,22 +1,3 @@
-/**
- * Description:
- *   Values for issuing LiveKit tokens, defined once.
- *   ROOM_PREFIX: every web call gets a fresh room named with this prefix and a random id.
- *   IDENTITY_PREFIX: the visitor's participant identity.
- *   TOKEN_TTL: how long the token stays valid. Only the join needs it, which takes a second,
- *   and a token that stays valid lets the same visitor rejoin the emptied room and dispatch a
- *   fresh Asha each time, so it is kept short.
- *   EMPTY_TIMEOUT_S: the room closes this soon after the last participant leaves.
- *   MAX_PARTICIPANTS: the visitor and Asha.
- *   DISPATCH_NAME: the name Asha's agent server registers under. Fixed and separate from the
- *   name she says, so renaming her never breaks dispatch. Must match DispatchName in
- *   agent/config/constants.py.
- *   TOKENS_PER_WINDOW and WINDOW_MS: how many tokens one visitor may take in one window.
- *   TOKENS_PER_MINUTE: how many tokens the whole page hands out per minute, a guard against
- *   bots draining the voice keys once the page is public.
- *   LANGUAGE_ATTRIBUTE: the attribute on the visitor's token that tells Asha the call
- *   language. LANGUAGES: the codes the route accepts, matching the agent's LanguageConstant.
- */
 export class LiveKitConstant {
   static readonly ROOM_PREFIX = "web";
   static readonly IDENTITY_PREFIX = "visitor";

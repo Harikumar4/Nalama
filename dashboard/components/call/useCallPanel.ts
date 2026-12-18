@@ -7,18 +7,6 @@ import { SamplePlayer } from "@/lib/call/samplePlayer";
 import type { AshaState, Kind, Language, Line, NoticeKind, Phase } from "@/lib/call/type";
 import { CallUtil } from "@/lib/call/util";
 
-/**
- * Description:
- *   The call panel's state: which call is running, what Asha is doing, the lines shown so
- *   far, the call clock, the language for the next call and any notice to show. The sample call plays through SamplePlayer.
- *   The live call runs through useLiveCall. A notice before the call connects sends the
- *   visitor back to the start buttons. One during the call shows once the call has ended.
- *   The clock counts from a start timestamp kept in a ref, set once when the call goes live,
- *   so a re-render can't reset it. The 5-minute cutoff is checked in the timer callback
- *   rather than inside a state update, so React can't fire it twice.
- * Returns:
- *   The panel's state and its actions: setLanguage, startSample, startLive, endCall and back.
- */
 export function useCallPanel() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [kind, setKind] = useState<Kind>("sample");

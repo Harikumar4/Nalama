@@ -1,15 +1,6 @@
 import type { ReactNode } from "react";
 import { HeroConstant } from "@/lib/hero/constant";
 
-/**
- * Description:
- *   A word with a thin green sound-wave line moving underneath it. The line is twice the
- *   word's width and slides sideways in a loop (.wavy-line in globals.css).
- * Args:
- *   children: the word.
- * Returns:
- *   The word with its underline.
- */
 export function WavyWord({ children }: { children: ReactNode }) {
   return (
     <span className="relative inline-block">

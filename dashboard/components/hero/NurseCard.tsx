@@ -4,14 +4,6 @@ import { HeroConstant } from "@/lib/hero/constant";
 import { HeroUtil } from "@/lib/hero/util";
 import { IconConstant } from "@/lib/icon/constant";
 
-/**
- * Description:
- *   The last step: the nurse is alerted with the transcript, then calls the patient back.
- * Args:
- *   time: milliseconds into the loop.
- * Returns:
- *   The card.
- */
 export function NurseCard({ time }: { time: number }) {
   const calling = time >= HeroConstant.NURSE_CALLING_AT;
 
