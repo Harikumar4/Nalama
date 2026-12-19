@@ -920,6 +920,9 @@ anthropic = [
 codecs = [
     { name = "numpy" },
 ]
+deepgram = [
+    { name = "livekit-plugins-deepgram" },
+]
 images = [
     { name = "pillow" },
 ]
@@ -1017,6 +1020,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/15/3b/b934691ffe7c7697fd45801246be4d712f0da8deab6772ebc7a7950806de/livekit_plugins_anthropic-1.9.2.tar.gz", hash = "sha256:526358ec34b2d1d5ba9b4339392efad13b47e743681a5094aab3bd7e79afb359", size = 11084, upload-time = "2026-12-10T19:18:41.167Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/bc/4f/2ff32bdfa094167624a342a6ff158c5790b27344917f5963c9eec8cffd63/livekit_plugins_anthropic-1.9.2-py3-none-any.whl", hash = "sha256:c5ddcb21cd6709661aec8185d87da10847dc58b9e0c800b4cbd6d23f0306b7fa", size = 12930, upload-time = "2026-12-10T19:18:39.884Z" },
+]
+
+[[package]]
+name = "livekit-plugins-deepgram"
+version = "1.9.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "livekit-agents", extra = ["codecs"] },
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/dd/70/a48df0f92cab16b99cd3327a030ca60766f755f0c96524d9300e6adb972a/livekit_plugins_deepgram-1.9.2.tar.gz", hash = "sha256:cab2841cffcdf532bac723e4ac64e312f89bf236d5b93cc4f6b5ed63e3fdad94", size = 27714, upload-time = "2026-12-10T19:19:26.311Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1f/22/341f1d154bdc032f3169d8fcb05c9d0e9b1a078877f8385df2ca3e40843c/livekit_plugins_deepgram-1.9.2-py3-none-any.whl", hash = "sha256:7556874dc867c2348a17378cda787ed5216f5ea6858b8031ca7511a1f1cf20f5", size = 34719, upload-time = "2026-12-10T19:19:24.867Z" },
 ]
 
 [[package]]
@@ -1238,7 +1254,7 @@ name = "nalama-agent"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
-    { name = "livekit-agents", extra = ["anthropic", "sarvam", "silero"] },
+    { name = "livekit-agents", extra = ["anthropic", "deepgram", "sarvam", "silero"] },
     { name = "python-dotenv" },
 ]
 
@@ -1249,7 +1265,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "livekit-agents", extras = ["anthropic", "sarvam", "silero"], specifier = "~=1.9" },
+    { name = "livekit-agents", extras = ["anthropic", "deepgram", "sarvam", "silero"], specifier = "~=1.9" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
 ]
 
