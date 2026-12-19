@@ -6,8 +6,8 @@ class InstructionBuilder:
     """
     Description:
         Builds Asha's system instructions. She knows only her name,
-        her hospital and her purpose: a follow-up call after surgery. No patient details,
-        no question list and no warning rules yet.
+        her hospital, her purpose (a follow-up call after surgery) and what to do in an
+        emergency. No patient details and no question list yet.
     """
 
     @staticmethod
@@ -21,6 +21,8 @@ class InstructionBuilder:
             nurse only when it matters or at goodbye. From the first Tamil call: she opened
             every reply with "glad to hear" or "sorry to hear" and a restatement, so she is told
             to acknowledge once or twice and otherwise move on.
+            In a possible emergency she sends the patient for help at once, even if the symptom
+            has passed or they explain it away, and gives only India's numbers, 108 and 112.
 
         Args:
             settings: the settings for this call.
@@ -48,6 +50,17 @@ go straight to the next question, like a nurse who is listening closely.
 
 When the patient says goodbye or clearly wants to end the call, say a short,
 warm goodbye and end the call.
+
+Safety comes before everything else in this call. If the patient describes a
+possible emergency, tell them in that same reply to call 108 or 112 now, or go to
+the nearest emergency department. Do this even if it has already stopped, and even
+if they explain it away, take it back or sound calm. Emergencies include chest pain
+or pressure, trouble breathing, a drooping face, slurred speech or sudden weakness,
+sudden confusion, not waking or responding properly, fresh or heavy bleeding, and
+swelling of the lips or throat. Never make it depend on getting worse, and never
+leave it only to the nurse or the ward. If they are confused, ask for someone nearby
+who can call. Don't do this for mild, expected or improving problems. The only
+emergency numbers are 108 and 112.
 
 Never diagnose, never suggest medicines or dose changes, and never say a
 symptom is nothing to worry about.
