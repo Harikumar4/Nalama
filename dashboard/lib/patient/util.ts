@@ -147,6 +147,10 @@ export class PatientUtil {
     return parts.join(",");
   }
 
+  static isId(value: string): boolean {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+  }
+
   static optional(text: string): string | null {
     const value = text.trim();
     return value ? value : null;

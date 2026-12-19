@@ -4,8 +4,13 @@ import { InviteService } from "@/lib/invite/invite";
 import { InviteUtil } from "@/lib/invite/util";
 import { SupabaseAdmin } from "@/lib/supabase/admin";
 import { SupabaseConstant } from "@/lib/supabase/constant";
+import { ScheduleUtil } from "@/lib/schedule/util";
 import { TestHospital, type TestPerson } from "@/lib/test/fixture";
 
+const callTime = (days: number): string => {
+  const date = ScheduleUtil.local(new Date(Date.now() + days * 86400000)).date;
+  return ScheduleUtil.instant(date, "11:00").toISOString();
+};
 const tag = Math.random().toString(36).slice(2, 8);
 const one = new TestHospital(`${tag}a`);
 const two = new TestHospital(`${tag}b`);
@@ -204,6 +209,50 @@ describe("files", () => {
     const refused = await nurse.db.storage.from(bucket).upload(other, new Blob(["x"], { type: "text/plain" }));
     expect(refused.error).not.toBeNull();
   });
+
+  it("only the admin and the patient's own doctor and nurse can list, open or link to a patient's file", async () => {
+    const folder = `${one.hospitalId}/patients/${ownPatientId}/private-${tag}`;
+    const path = `${folder}/discharge.txt`;
+    one.files.push(path);
+    const upload = await nurse.db.storage.from(bucket).upload(path, new Blob(["private"], { type: "text/plain" }));
+    expect(upload.error).toBeNull();
+    for (const carer of [one.admin, doctor, nurse]) {
+      expect((await carer.db.storage.from(bucket).download(path)).error).toBeNull();
+      expect((await carer.db.storage.from(bucket).createSignedUrl(path, 60)).error).toBeNull();
+      expect((await carer.db.storage.from(bucket).list(folder)).data).toHaveLength(1);
+    }
+    for (const stranger of [outsider, two.admin]) {
+      expect((await stranger.db.storage.from(bucket).download(path)).error).not.toBeNull();
+      expect((await stranger.db.storage.from(bucket).createSignedUrl(path, 60)).error).not.toBeNull();
+      expect((await stranger.db.storage.from(bucket).list(folder)).data ?? []).toEqual([]);
+    }
+  });
+
+  it("the same people see a patient's document and its text, while a hospital document is open to all its staff", async () => {
+    const admin = SupabaseAdmin.client();
+    const shared = { hospital_id: one.hospitalId, status: "ready", uploaded_by: one.admin.id };
+    const made = await admin
+      .from("documents")
+      .insert([
+        { ...shared, patient_id: ownPatientId, topic_id: null, file_name: "patient.pdf", storage_path: `test-${tag}/patient` },
+        { ...shared, patient_id: null, topic_id: surgeryId, file_name: "hospital.pdf", storage_path: `test-${tag}/hospital` },
+      ])
+      .select("id, file_name");
+    expect(made.error).toBeNull();
+    const embedding = JSON.stringify(Array.from({ length: 384 }, () => 0.1));
+    const pieces = await admin.from("document_chunks").insert(made.data!.map((row) => ({ hospital_id: one.hospitalId, document_id: row.id, content: row.file_name, embedding })));
+    expect(pieces.error).toBeNull();
+    const names = async (person: TestPerson) => ((await person.db.from("documents").select("file_name").order("file_name")).data ?? []).map((row) => row.file_name);
+    const texts = async (person: TestPerson) => ((await person.db.from("document_chunks").select("content").order("content")).data ?? []).map((row) => row.content);
+    for (const carer of [one.admin, doctor, nurse]) {
+      expect(await names(carer)).toEqual(["hospital.pdf", "patient.pdf"]);
+      expect(await texts(carer)).toEqual(["hospital.pdf", "patient.pdf"]);
+    }
+    expect(await names(outsider)).toEqual(["hospital.pdf"]);
+    expect(await texts(outsider)).toEqual(["hospital.pdf"]);
+    expect(await names(two.admin)).toEqual([]);
+    expect(await texts(two.admin)).toEqual([]);
+  });
 });
 
 describe("invites", () => {
@@ -299,15 +348,15 @@ describe("call results", () => {
     expect(summary.error?.code).toBe("42501");
     const finish = await nurse.db.from("calls").update({ status: "completed" }).eq("id", scheduledCallId).select("id");
     expect(finish.data ?? []).toEqual([]);
-    const rung = await nurse.db.from("calls").update({ scheduled_at: new Date().toISOString() }).eq("id", doneCallId).select("id");
+    const rung = await nurse.db.from("calls").update({ scheduled_at: callTime(4) }).eq("id", doneCallId).select("id");
     expect(rung.data ?? []).toEqual([]);
     const forged = await nurse.db
       .from("calls")
-      .insert({ hospital_id: one.hospitalId, patient_id: ownPatientId, trigger: "schedule", scheduled_at: new Date().toISOString(), status: "completed" });
+      .insert({ hospital_id: one.hospitalId, patient_id: ownPatientId, trigger: "schedule", scheduled_at: callTime(4), status: "completed" });
     expect(forged.error?.code).toBe("42501");
     const callNow = await nurse.db
       .from("calls")
-      .insert({ hospital_id: one.hospitalId, patient_id: ownPatientId, trigger: "call_now", scheduled_at: new Date().toISOString() });
+      .insert({ hospital_id: one.hospitalId, patient_id: ownPatientId, trigger: "call_now", scheduled_at: callTime(4) });
     expect(callNow.error?.code).toBe("42501");
   });
 
@@ -315,14 +364,14 @@ describe("call results", () => {
     const admin = SupabaseAdmin.client();
     const made = await nurse.db
       .from("calls")
-      .insert({ hospital_id: one.hospitalId, patient_id: ownPatientId, trigger: "schedule", scheduled_at: new Date(Date.now() + 2 * 86400000).toISOString() })
+      .insert({ hospital_id: one.hospitalId, patient_id: ownPatientId, trigger: "schedule", scheduled_at: callTime(2) })
       .select("id")
       .single();
     expect(made.error).toBeNull();
     const id = made.data!.id;
     const fresh = await admin.from("calls").select("created_by, changed_by, changed_at").eq("id", id).single();
     expect(fresh.data).toEqual({ created_by: nurse.id, changed_by: null, changed_at: null });
-    const moved = await doctor.db.from("calls").update({ scheduled_at: new Date(Date.now() + 3 * 86400000).toISOString() }).eq("id", id).select("id");
+    const moved = await doctor.db.from("calls").update({ scheduled_at: callTime(3) }).eq("id", id).select("id");
     expect(moved.data?.length).toBe(1);
     const cancelled = await doctor.db.from("calls").update({ status: "cancelled" }).eq("id", id).select("id");
     expect(cancelled.data?.length).toBe(1);

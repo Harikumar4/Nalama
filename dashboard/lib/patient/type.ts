@@ -106,3 +106,11 @@ export type PatientRecord = {
   created_at: string;
   updated_at: string;
 };
+
+export type PatientDetail = {
+  patient: PatientRecord;
+  surgeryName: string;
+  conditionNames: string[];
+  doctorName: string | null;
+  nurseName: string | null;
+};

@@ -1,6 +1,6 @@
 import { PatientConstant } from "@/lib/patient/constant";
 import { PatientNotFoundError } from "@/lib/patient/error";
-import type { PatientPage, PatientRecord, StaffOption } from "@/lib/patient/type";
+import type { PatientDetail, PatientPage, PatientRecord, StaffOption } from "@/lib/patient/type";
 import { PatientUtil } from "@/lib/patient/util";
 import { PatientWriter, type SaveInput } from "@/lib/patient/writer";
 import type { Db, Row } from "@/lib/supabase/type";
@@ -70,6 +70,26 @@ export class PatientService {
     SupabaseUtil.check(error);
     if (!data) throw new PatientNotFoundError();
     return data;
+  }
+
+  static async detail(db: Db, id: string): Promise<PatientDetail> {
+    const patient = await PatientService.get(db, id);
+    const [surgery, conditions, people] = await Promise.all([
+      db.from("care_topics").select("name").eq("id", patient.surgery_id).maybeSingle(),
+      db.from("patient_conditions").select("topic:care_topics!patient_conditions_topic_same_hospital_fk(name)").eq("patient_id", id),
+      db.from("staff").select("id, full_name").in("id", [patient.doctor_id, patient.nurse_id].filter((value): value is string => value !== null)),
+    ]);
+    SupabaseUtil.check(surgery.error);
+    SupabaseUtil.check(conditions.error);
+    SupabaseUtil.check(people.error);
+    const nameOf = (staffId: string | null): string | null => (people.data ?? []).find((member) => member.id === staffId)?.full_name ?? null;
+    return {
+      patient,
+      surgeryName: surgery.data?.name ?? "",
+      conditionNames: (conditions.data ?? []).map((row) => row.topic?.name ?? "").filter((name) => name).sort((a, b) => a.localeCompare(b)),
+      doctorName: nameOf(patient.doctor_id),
+      nurseName: nameOf(patient.nurse_id),
+    };
   }
 
   static async conditionIds(db: Db, id: string): Promise<string[]> {
