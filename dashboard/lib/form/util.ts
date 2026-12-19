@@ -6,6 +6,7 @@ import {
   NotSignedInError,
   UsernameTakenError,
 } from "@/lib/auth/error";
+import { DocumentRefusedError } from "@/lib/document/error";
 import { InstructionChangeError } from "@/lib/instruction/error";
 import { ImportChoiceError, PatientNotFoundError, PatientSaveError } from "@/lib/patient/error";
 import { CallChangeError } from "@/lib/schedule/error";
@@ -16,7 +17,7 @@ export class FormUtil {
   static fail(error: unknown, values?: Record<string, string>): FormState {
     if (error instanceof InvalidInputError) return { error: error.message, field: error.field, values };
     if (error instanceof CallChangeError) return { error: error.message, field: error.field ?? undefined, values };
-    if (error instanceof PatientNotFoundError) return { error: error.message, values };
+    if (error instanceof PatientNotFoundError || error instanceof DocumentRefusedError) return { error: error.message, values };
     if (
       error instanceof UsernameTakenError ||
       error instanceof LoginFailedError ||
