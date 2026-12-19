@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Nalama voice agent: post-surgery follow-up calls"
 requires-python = ">=3.12"
 dependencies = [
-    "livekit-agents[anthropic,sarvam,silero]~=1.9",
+    "livekit-agents[anthropic,deepgram,sarvam,silero]~=1.9",
     "python-dotenv>=1.2.4",
 ]
 
