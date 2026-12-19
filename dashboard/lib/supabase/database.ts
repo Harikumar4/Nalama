@@ -562,6 +562,8 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"join_topics":
+{ Args: { "p_drop": string,"p_keep": string }; Returns: Json },
 "import_patients":
 { Args: { "p_choices": Json,"p_rows": Json }; Returns: Json },
 "save_patient":

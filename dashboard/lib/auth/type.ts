@@ -28,4 +28,4 @@ export type SignupInput = {
   callingEnd: string;
 };
 
-export type FormState = { error?: string; field?: string; ok?: boolean; values?: Record<string, string> };
+export type FormState = { error?: string; field?: string; ok?: boolean; message?: string; values?: Record<string, string> };
