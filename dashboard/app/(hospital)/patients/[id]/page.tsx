@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { PatientDocuments } from "@/components/document/PatientDocuments";
 import { CallHistory } from "@/components/patient/CallHistory";
 import { InstructionBox } from "@/components/patient/InstructionBox";
 import { InstructionUsed } from "@/components/patient/InstructionUsed";
@@ -16,6 +17,9 @@ import { PatientNotFoundError } from "@/lib/patient/error";
 import { PatientFormat } from "@/lib/patient/format";
 import { PatientService } from "@/lib/patient/patient";
 import { PatientUtil } from "@/lib/patient/util";
+import { DocumentSelection } from "@/lib/document/selection";
+import { DocumentService } from "@/lib/document/document";
+import { TopicService } from "@/lib/topic/topic";
 import { CallService } from "@/lib/schedule/call";
 import { UiConstant } from "@/lib/ui/constant";
 
@@ -32,6 +36,18 @@ async function PatientContent({ params }: { params: Promise<{ id: string }> }) {
   const hospital = await HospitalService.get(db);
   const [calls, notes] = await Promise.all([CallService.forPatient(db, id, new Date()), InstructionService.forPatient(db, id)]);
   const canEdit = PatientAccess.canEdit(staff, detail.patient);
+  const [topics, chosen, hospitalFiles, ownFiles] = await Promise.all([
+    TopicService.list(db),
+    PatientService.conditionIds(db, id),
+    DocumentService.hospitalFiles(db),
+    canEdit ? DocumentService.patientFiles(db, id) : Promise.resolve([]),
+  ]);
+  const selection = DocumentSelection.choose(
+    { id: detail.patient.surgery_id, name: detail.surgeryName },
+    topics.filter((topic) => chosen.includes(topic.id)),
+    hospitalFiles,
+    topics.find((topic) => topic.kind === "general") ?? null,
+  );
   const lacking = [detail.doctorName ? null : "a doctor", detail.nurseName ? null : "a nurse"].filter((part) => part !== null);
   return (
     <div className="space-y-5">
@@ -60,6 +76,7 @@ async function PatientContent({ params }: { params: Promise<{ id: string }> }) {
       {!canEdit && <Notice kind="note">You can read this page, but only the admin and this patient&apos;s own doctor and nurse can change it.</Notice>}
       <PatientDetails detail={detail} defaultLanguage={PatientUtil.isLanguage(hospital.default_language) ? hospital.default_language : "ta"} />
       <PatientCalls calls={calls} patientId={id} canEdit={canEdit} hours={{ start: hospital.calling_start, end: hospital.calling_end }} />
+      <PatientDocuments selection={selection} own={ownFiles} canSeeOwn={canEdit} canEdit={canEdit} patientId={id} />
       <div className="grid gap-5 lg:grid-cols-2">
         <InstructionBox scope="next_call" items={notes.nextCall} patientId={id} canEdit={canEdit} />
         <InstructionBox scope="every_call" items={notes.everyCall} patientId={id} canEdit={canEdit} />
