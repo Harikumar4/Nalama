@@ -1,16 +1,23 @@
 import { InvalidInputError } from "@/lib/auth/error";
 import { AuthUtil } from "@/lib/auth/util";
+import { PatientConstant } from "@/lib/patient/constant";
 import type { PatientDraft } from "@/lib/patient/type";
 import { PatientUtil } from "@/lib/patient/util";
 
 export class PatientForm {
-  static read(form: FormData): { draft: PatientDraft; conditionIds: string[]; doctorId: string | null; nurseId: string | null; expectedUpdatedAt: string | null } {
+  static read(form: FormData, now = new Date()): { draft: PatientDraft; conditionIds: string[]; doctorId: string | null; nurseId: string | null; expectedUpdatedAt: string | null } {
     const fullName = PatientUtil.normalizeName(AuthUtil.text(form, "fullName", true, 120));
-    const phones = PatientUtil.phones(AuthUtil.text(form, "phone", true, 60));
-    if (phones.length !== 1) throw new InvalidInputError("phone", "Use one mobile number, digits only.");
+    if (!PatientUtil.hasLetter(fullName)) throw new InvalidInputError("fullName", "Use the patient's name. It needs letters.");
+    const phoneText = AuthUtil.text(form, "phone", true, 60);
+    const phones = PatientUtil.phones(phoneText);
+    if (phones.length === 0) throw new InvalidInputError("phone", PatientUtil.phoneReason(phoneText));
+    if (phones.length > 1 || PatientUtil.phonePieces(phoneText).length > 1) throw new InvalidInputError("phone", "Use one mobile number only.");
     const phone = phones[0];
     const surgeryName = PatientUtil.normalizeName(AuthUtil.text(form, "surgeryName", true, 120));
     const dischargeDate = PatientForm.date(form, "dischargeDate", true);
+    if (PatientUtil.daysAhead(dischargeDate!, now) > PatientConstant.MAX_DISCHARGE_AHEAD_DAYS) {
+      throw new InvalidInputError("dischargeDate", `The discharge date can't be more than ${PatientConstant.MAX_DISCHARGE_AHEAD_DAYS} days from today.`);
+    }
     const surgeryDate = PatientForm.date(form, "surgeryDate", false);
     const languageText = AuthUtil.text(form, "language", false, 5);
     const language = languageText ? AuthUtil.language(languageText) : null;

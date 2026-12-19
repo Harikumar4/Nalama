@@ -8,7 +8,7 @@ import type { Db, Row } from "@/lib/supabase/type";
 import { SupabaseUtil } from "@/lib/supabase/util";
 
 export class ImportService {
-  static async preview(db: Db, rows: SheetRow[], mapping: Mapping): Promise<ImportPreview> {
+  static async preview(db: Db, rows: SheetRow[], mapping: Mapping, now = new Date()): Promise<ImportPreview> {
     const [topics, aliases, staff, existing] = await Promise.all([
       TopicService.list(db),
       TopicService.aliases(db),
@@ -20,7 +20,7 @@ export class ImportService {
     const seen = new Map<string, number>();
     const result: PreviewRow[] = rows.map((line) => {
       const bad = (reason: string): PreviewRow => ({ row: line.row, status: "bad", reason, warnings: [], draft: null, doctorId: null, nurseId: null });
-      const built = ImportService.draft(line.cells, mapping);
+      const built = ImportService.draft(line.cells, mapping, now);
       if ("reason" in built) return bad(built.reason);
       const { draft, warnings } = built;
       const key = PatientUtil.identityKey(draft.phone, draft.fullName);
@@ -58,7 +58,7 @@ export class ImportService {
     choices: TopicChoice[],
     now = new Date(),
   ): Promise<ImportResult> {
-    const preview = await ImportService.preview(db, rows, mapping);
+    const preview = await ImportService.preview(db, rows, mapping, now);
     const chosen: TopicChoice[] = [];
     const missing: string[] = [];
     for (const topic of preview.unknownTopics) {
@@ -79,21 +79,28 @@ export class ImportService {
     return { added: outcome.added, updated: outcome.updated, skipped: preview.rows.length - ready.length };
   }
 
-  static draft(row: string[], mapping: Mapping): { draft: PatientDraft; warnings: string[] } | { reason: string } {
+  static draft(row: string[], mapping: Mapping, now = new Date()): { draft: PatientDraft; warnings: string[] } | { reason: string } {
     const warnings: string[] = [];
     const fullName = PatientUtil.normalizeName(PatientUtil.cell(row, mapping, "fullName"));
     if (!fullName) return { reason: "No patient name." };
+    if (!PatientUtil.hasLetter(fullName)) return { reason: `"${fullName}" isn't a name. It needs letters.` };
     const phoneText = PatientUtil.cell(row, mapping, "phone");
     if (!phoneText) return { reason: "No phone number." };
     const phones = PatientUtil.phones(phoneText);
-    if (phones.length === 0) return { reason: `"${phoneText}" isn't a phone number.` };
+    if (phones.length === 0) return { reason: PatientUtil.phoneReason(phoneText) };
     if (phones.length > 1) warnings.push(`Two phone numbers in one cell. Used the first, ${phones[0]}.`);
+    for (const ignored of PatientUtil.ignoredPhones(phoneText)) {
+      warnings.push(`"${ignored}" in the phone cell isn't a valid mobile number. Ignored it and used ${phones[0]}.`);
+    }
     const surgeryName = PatientUtil.normalizeName(PatientUtil.cell(row, mapping, "surgeryName"));
     if (!surgeryName) return { reason: "No surgery." };
     const dischargeText = PatientUtil.cell(row, mapping, "dischargeDate");
     if (!dischargeText) return { reason: "No discharge date." };
     const dischargeDate = PatientUtil.parseDate(dischargeText);
     if (!dischargeDate) return { reason: `"${dischargeText}" isn't a date. Use day/month/year.` };
+    if (PatientUtil.daysAhead(dischargeDate, now) > PatientConstant.MAX_DISCHARGE_AHEAD_DAYS) {
+      return { reason: `Discharge date "${dischargeText}" is more than ${PatientConstant.MAX_DISCHARGE_AHEAD_DAYS} days away. Check the year.` };
+    }
     const surgeryText = PatientUtil.cell(row, mapping, "surgeryDate");
     const surgeryDate = surgeryText ? PatientUtil.parseDate(surgeryText) : null;
     if (surgeryText && !surgeryDate) warnings.push(`Surgery date "${surgeryText}" isn't a date. Left empty.`);

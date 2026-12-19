@@ -5,6 +5,7 @@ import { Field } from "@/components/ui/Field";
 import { Input, Select } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { useFormKey } from "@/components/ui/useFormKey";
 import { signUp } from "@/lib/auth/action";
 import { AuthConstant } from "@/lib/auth/constant";
 import type { FormState } from "@/lib/auth/type";
@@ -12,8 +13,9 @@ import type { FormState } from "@/lib/auth/type";
 export function OnboardForm() {
   const [state, action] = useActionState<FormState, FormData>(signUp, {});
   const v = state.values ?? {};
+  const formKey = useFormKey(state);
   return (
-    <form action={action} className="space-y-6">
+    <form key={formKey} action={action} className="space-y-6">
       <fieldset className="space-y-4">
         <legend className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink-soft">You, the admin</legend>
         <Field label="Your name" name="adminName" error={state.error} errorField={state.field}>

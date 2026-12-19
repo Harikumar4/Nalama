@@ -11,7 +11,7 @@ export class PatientUtil {
   }
 
   static parseDate(text: string): string | null {
-    const value = text.trim();
+    const value = text.trim().replace(PatientConstant.TIME_SUFFIX, "");
     if (!value) return null;
     const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/.exec(value);
     if (iso) return PatientUtil.ymd(Number(iso[1]), Number(iso[2]), Number(iso[3]));
@@ -47,32 +47,69 @@ export class PatientUtil {
   }
 
   static normalizePhone(text: string): string | null {
-    let value = text.trim();
-    if (/e\+?\d+$/i.test(value)) {
-      const asNumber = Number(value);
-      if (!Number.isFinite(asNumber)) return null;
-      value = asNumber.toFixed(0);
-    }
-    value = value.replace(/\.0+$/, "");
+    const value = text.trim().replace(/\.0+$/, "");
+    if (!value || !PatientConstant.PHONE_TEXT.test(value)) return null;
     let digits = value.replace(/\D/g, "");
-    if (digits.length === PatientConstant.PHONE_DIGITS + 2 && digits.startsWith("91")) digits = digits.slice(2);
-    if (digits.length === PatientConstant.PHONE_DIGITS + 1 && digits.startsWith("0")) digits = digits.slice(1);
-    if (digits.length < 6 || digits.length > 15) return null;
-    return digits;
+    for (const [prefix, length] of PatientConstant.PHONE_PREFIXES) {
+      if (digits.length === length && digits.startsWith(prefix)) {
+        digits = digits.slice(prefix.length);
+        break;
+      }
+    }
+    return PatientConstant.PHONE_VALID.test(digits) ? digits : null;
+  }
+
+  static phoneReason(text: string): string {
+    const value = text.trim();
+    if (PatientConstant.SHORTENED_NUMBER.test(value)) {
+      return `"${value}" is a number Excel shortened. Format the column as Number or Text in Excel, then export again.`;
+    }
+    if (/\p{L}/u.test(value)) return `"${value}" has letters in it. Use digits only.`;
+    if (!PatientConstant.PHONE_TEXT.test(value)) return `"${value}" isn't a phone number. Use digits only.`;
+    const digits = value.replace(/\D/g, "");
+    if (digits.length < PatientConstant.PHONE_DIGITS) return `"${value}" has too few digits. An Indian mobile has 10.`;
+    if (digits.length > PatientConstant.PHONE_DIGITS + 4) return `"${value}" has too many digits. An Indian mobile has 10.`;
+    return `"${value}" isn't an Indian mobile number. It must have 10 digits and start with 6, 7, 8 or 9.`;
+  }
+
+  static phonePieces(text: string): string[] {
+    return text.split(PatientConstant.PHONE_SEPARATORS).map((piece) => piece.trim()).filter((piece) => piece);
+  }
+
+  static ignoredPhones(text: string): string[] {
+    const pieces = PatientUtil.phonePieces(text);
+    if (pieces.length < 2) return [];
+    return pieces.filter((piece) => PatientUtil.normalizePhone(piece) === null);
   }
 
   static phones(text: string): string[] {
-    const pieces = text.split(PatientConstant.PHONE_SEPARATORS).map((piece) => piece.trim()).filter((piece) => piece);
-    if (pieces.length === 1) {
-      const digits = pieces[0].replace(/\D/g, "");
-      if (digits.length >= 2 * PatientConstant.PHONE_DIGITS && digits.length <= 2 * (PatientConstant.PHONE_DIGITS + 3)) {
-        const half = Math.floor(digits.length / 2);
-        const parts = [digits.slice(0, half), digits.slice(half)].map((part) => PatientUtil.normalizePhone(part));
-        if (parts.every((part) => part !== null)) return parts as string[];
-      }
-    }
+    const pieces = PatientUtil.phonePieces(text);
     const found = pieces.map((piece) => PatientUtil.normalizePhone(piece)).filter((phone): phone is string => phone !== null);
+    if (pieces.length === 1 && found.length === 0) return PatientUtil.joinedPhones(pieces[0]);
     return found;
+  }
+
+  static joinedPhones(piece: string): string[] {
+    if (!PatientConstant.PHONE_TEXT.test(piece)) return [];
+    const digits = piece.replace(/\D/g, "");
+    if (digits.length < 2 * PatientConstant.PHONE_DIGITS || digits.length > 2 * (PatientConstant.PHONE_DIGITS + 4)) return [];
+    for (let at = PatientConstant.PHONE_DIGITS; at <= PatientConstant.PHONE_DIGITS + 4; at++) {
+      const first = PatientUtil.normalizePhone(digits.slice(0, at));
+      const second = PatientUtil.normalizePhone(digits.slice(at));
+      if (first && second) return [first, second];
+    }
+    return [];
+  }
+
+  static hasLetter(text: string): boolean {
+    return /\p{L}/u.test(text);
+  }
+
+  static daysAhead(date: string, now: Date): number {
+    const [year, month, day] = date.split("-").map(Number);
+    const today = new Date(now.getTime() + PatientConstant.INDIA_OFFSET_MS);
+    const start = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+    return Math.round((Date.UTC(year, month - 1, day) - start) / 86400000);
   }
 
   static normalizeName(text: string): string {

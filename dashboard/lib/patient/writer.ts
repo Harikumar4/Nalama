@@ -82,6 +82,7 @@ export class PatientWriter {
       "nalama:not_found": "That patient isn't in your hospital.",
       "nalama:unknown_topic": "A surgery or condition in this import is no longer in your list. Check the preview again.",
       "nalama:too_many_rows": "Too many rows in one import.",
+      "nalama:bad_phone": "The phone number must be an Indian mobile: 10 digits starting with 6, 7, 8 or 9.",
       "nalama:bad_choice": "One of the surgery or condition choices wasn't understood.",
     };
     const reason = reasons[error.message];

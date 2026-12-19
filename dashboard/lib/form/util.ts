@@ -6,6 +6,7 @@ import {
   NotSignedInError,
   UsernameTakenError,
 } from "@/lib/auth/error";
+import { FormMany } from "@/lib/form/many";
 import { DocumentRefusedError } from "@/lib/document/error";
 import { InstructionChangeError } from "@/lib/instruction/error";
 import { ImportChoiceError, PatientNotFoundError, PatientSaveError } from "@/lib/patient/error";
@@ -48,7 +49,8 @@ export class FormUtil {
   static values(form: FormData): Record<string, string> {
     const values: Record<string, string> = {};
     for (const [key, value] of form.entries()) {
-      if (typeof value === "string" && !key.toLowerCase().includes("password")) values[key] = value;
+      if (typeof value !== "string" || key.toLowerCase().includes("password")) continue;
+      values[key] = FormMany.add(values[key], value);
     }
     return values;
   }

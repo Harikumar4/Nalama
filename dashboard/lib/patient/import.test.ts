@@ -5,6 +5,7 @@ import { ImportService } from "@/lib/patient/importer";
 import { PatientService } from "@/lib/patient/patient";
 import type { Mapping, SheetRow } from "@/lib/patient/type";
 import { PatientWriter } from "@/lib/patient/writer";
+import { ScheduleUtil } from "@/lib/schedule/util";
 import { SupabaseAdmin } from "@/lib/supabase/admin";
 import type { Row } from "@/lib/supabase/type";
 import { TestHospital, type TestPerson } from "@/lib/test/fixture";
@@ -97,7 +98,7 @@ describe("a messy import", () => {
     const admin = SupabaseAdmin.client();
     const patient = await admin.from("patients").select("id").eq("hospital_id", hospitalFixture.hospitalId).eq("phone", "9876543211").eq("full_name", "Mrs. Lakshmi").single();
     const id = patient.data!.id;
-    const made = await hospitalFixture.admin.db.from("calls").insert({ hospital_id: hospitalFixture.hospitalId, patient_id: id, trigger: "schedule", scheduled_at: new Date(Date.now() + 5 * 86400000).toISOString() });
+    const made = await hospitalFixture.admin.db.from("calls").insert({ hospital_id: hospitalFixture.hospitalId, patient_id: id, trigger: "schedule", scheduled_at: ScheduleUtil.instant(ScheduleUtil.local(new Date(Date.now() + 5 * 86400000)).date, "11:00").toISOString() });
     expect(made.error).toBeNull();
     await ImportService.commit(hospitalFixture.admin.db, hospital, sheet([["Mrs. Lakshmi", "9876543211", "TKR", future(3), "", "", "", "", ""]]), mapping, []);
     const calls = await admin.from("calls").select("status, created_by").eq("patient_id", id);
@@ -135,6 +136,37 @@ describe("safety of the save", () => {
     expect(direct.error?.code).toBe("42501");
     const form = await nurse.db.rpc("save_patient", { p_patient_id: null, p_expected_updated_at: null, p_full_name: "Nurse Add", p_phone: "9000000004", p_surgery_name: "TKR", p_discharge_date: "2030-01-01", p_surgery_date: null, p_language: null, p_doctor_id: null, p_nurse_id: null, p_age: null, p_gender: null, p_medicines: null, p_hospital_patient_no: null, p_condition_ids: [], p_condition_names: [], p_notes: null, p_plan: [] });
     expect(form.error?.code).toBe("42501");
+  });
+
+  it("a wrong phone number is refused when the database is called directly", async () => {
+    const before = await count("patients");
+    const call = (phone: string) =>
+      hospitalFixture.admin.db.rpc("save_patient", { p_patient_id: null, p_expected_updated_at: null, p_full_name: "Direct Add", p_phone: phone, p_surgery_name: "TKR", p_discharge_date: "2030-01-01", p_surgery_date: null, p_language: null, p_doctor_id: null, p_nurse_id: null, p_age: null, p_gender: null, p_medicines: null, p_hospital_patient_no: null, p_condition_ids: [], p_condition_names: [], p_notes: null, p_plan: [] });
+    for (const phone of ["987654321", "98765432101", "5876543210", "+919876543210", "9.00001E+09", "98765abc10", ""]) {
+      const result = await call(phone);
+      expect(result.error?.message, phone).toBe("nalama:bad_phone");
+    }
+    const good = await call("9000000099");
+    expect(good.error).toBeNull();
+    expect(await count("patients")).toBe(before + 1);
+    const row = { row_no: 1, full_name: "Direct Import", surgery_name: "TKR", discharge_date: "2030-01-01", condition_names: [], plan: [] };
+    const bulk = await hospitalFixture.admin.db.rpc("import_patients", { p_rows: [{ ...row, phone: "9000000098" }, { ...row, row_no: 2, full_name: "Direct Import Two", phone: "12345" }], p_choices: [] });
+    expect(bulk.error?.message).toBe("nalama:bad_phone");
+    expect(await count("patients")).toBe(before + 1);
+  });
+
+  it("the table itself refuses a wrong number on a new row or a changed number, and lets other changes through", async () => {
+    const admin = SupabaseAdmin.client();
+    const topic = await admin.from("care_topics").select("id").eq("hospital_id", hospitalFixture.hospitalId).eq("kind", "surgery").limit(1).single();
+    const fresh = { hospital_id: hospitalFixture.hospitalId, full_name: "Table Number", surgery_id: topic.data!.id, discharge_date: "2026-12-01" };
+    const refused = await admin.from("patients").insert({ ...fresh, phone: "12345" });
+    expect(refused.error?.message).toBe("nalama:bad_phone");
+    const saved = await admin.from("patients").insert({ ...fresh, phone: "9000000097" }).select("id").single();
+    expect(saved.error).toBeNull();
+    const changed = await admin.from("patients").update({ phone: "12345" }).eq("id", saved.data!.id);
+    expect(changed.error?.message).toBe("nalama:bad_phone");
+    const renamed = await admin.from("patients").update({ age: 40 }).eq("id", saved.data!.id);
+    expect(renamed.error).toBeNull();
   });
 
   it("an edit from an old copy is refused and nothing is overwritten", async () => {

@@ -6,8 +6,10 @@ import { Field } from "@/components/ui/Field";
 import { Input, Select, Textarea } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { useFormKey } from "@/components/ui/useFormKey";
 import { AuthConstant } from "@/lib/auth/constant";
 import type { FormState } from "@/lib/auth/type";
+import { FormMany } from "@/lib/form/many";
 import type { StaffOption, TopicOption } from "@/lib/patient/type";
 import { UiConstant } from "@/lib/ui/constant";
 
@@ -40,9 +42,10 @@ export function PatientForm({
 }) {
   const [state, run] = useActionState<FormState, FormData>(action, {});
   const value = (name: string): string => state.values?.[name] ?? values[name] ?? "";
-  const ticked = new Set(chosenConditions);
+  const ticked = new Set(state.values ? FormMany.split(state.values.conditionIds) : chosenConditions);
+  const formKey = useFormKey(state);
   return (
-    <form action={run} className={`${UiConstant.CARD} space-y-5`}>
+    <form key={formKey} action={run} className={`${UiConstant.CARD} space-y-5`}>
       <input type="hidden" name="expectedUpdatedAt" value={expectedUpdatedAt} />
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Patient name" name="fullName" error={state.error} errorField={state.field}>
