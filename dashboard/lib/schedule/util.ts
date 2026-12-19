@@ -25,6 +25,16 @@ export class ScheduleUtil {
     return { date: shifted.toISOString().slice(0, 10), time: shifted.toISOString().slice(11, 16) };
   }
 
+  static parseWhen(text: string): Date | null {
+    const match = ScheduleConstant.WHEN_PATTERN.exec(text.trim());
+    if (!match) return null;
+    const [year, month, day, hour, minute] = match.slice(1).map(Number);
+    if (year < ScheduleConstant.MIN_YEAR || year > ScheduleConstant.MAX_YEAR || hour > 23 || minute > 59) return null;
+    const check = new Date(Date.UTC(year, month - 1, day));
+    if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
+    return ScheduleUtil.instant(text.trim().slice(0, 10), text.trim().slice(11, 16));
+  }
+
   static insideHours(time: string, start: string, end: string): boolean {
     const clock = time.slice(0, 5);
     return clock >= start.slice(0, 5) && clock <= end.slice(0, 5);

@@ -8,7 +8,9 @@ export function PatientRow({ patient, canEdit }: { patient: PatientListItem; can
   return (
     <li className="grid gap-x-4 gap-y-1 rounded-2xl border border-line bg-white/60 px-4 py-3 text-sm lg:grid-cols-[1.4fr_1.2fr_0.9fr_1fr_1fr_0.8fr_1.1fr_auto] lg:items-center lg:rounded-none lg:border-0 lg:border-b lg:bg-transparent lg:px-3 lg:py-2.5">
       <div>
-        <p className="font-semibold text-ink">{patient.fullName}</p>
+        <Link href={`/patients/${patient.id}`} className="font-semibold text-ink underline-offset-2 hover:text-leaf hover:underline">
+          {patient.fullName}
+        </Link>
         <p className="text-xs text-ink-soft">{patient.phone}</p>
       </div>
       <p>{patient.surgeryName}</p>

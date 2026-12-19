@@ -22,4 +22,16 @@ export class PatientFormat {
   static language(language: Language | null): string {
     return language ? AuthConstant.LANGUAGE_LABEL[language] : "Hospital default";
   }
+
+  static clock(time: string): string {
+    const [hour, minute] = time.split(":").map(Number);
+    const suffix = hour >= 12 ? "PM" : "AM";
+    return `${hour % 12 === 0 ? 12 : hour % 12}:${String(minute).padStart(2, "0")} ${suffix}`;
+  }
+
+  static trail(call: { createdAt: string; changedAt: string | null; hasCreator: boolean; hasChanger: boolean; createdByName: string | null; changedByName: string | null }): string {
+    if (call.hasChanger && call.changedAt) return `Moved by ${call.changedByName ?? "a former staff member"}, ${PatientFormat.callTime(call.changedAt)}`;
+    if (call.hasCreator) return `Added by ${call.createdByName ?? "a former staff member"}, ${PatientFormat.callTime(call.createdAt)}`;
+    return "Planned by Nalama";
+  }
 }

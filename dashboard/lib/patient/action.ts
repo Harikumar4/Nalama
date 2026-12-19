@@ -8,6 +8,7 @@ import { FormUtil } from "@/lib/form/util";
 import { HospitalService } from "@/lib/hospital/hospital";
 import { PatientForm } from "@/lib/patient/form";
 import { ImportService } from "@/lib/patient/importer";
+import { PatientPath } from "@/lib/patient/path";
 import { PatientService } from "@/lib/patient/patient";
 import type { ImportPreview, ImportResult, Mapping, SheetRow, TopicChoice } from "@/lib/patient/type";
 
@@ -40,16 +41,17 @@ export async function commitImport(rows: SheetRow[], mapping: Mapping, choices: 
 
 export async function addPatient(previous: FormState, form: FormData): Promise<FormState> {
   const values = FormUtil.values(form);
+  let saved: { id: string };
   try {
     const { db } = await Session.requireAdmin();
     const parsed = PatientForm.read(form);
     const hospital = await HospitalService.get(db);
-    await PatientService.save(db, hospital, { patientId: null, expectedUpdatedAt: null, draft: parsed.draft, conditionIds: parsed.conditionIds, doctorId: parsed.doctorId, nurseId: parsed.nurseId });
+    saved = await PatientService.save(db, hospital, { patientId: null, expectedUpdatedAt: null, draft: parsed.draft, conditionIds: parsed.conditionIds, doctorId: parsed.doctorId, nurseId: parsed.nurseId });
     revalidatePath("/patients");
   } catch (error) {
     return FormUtil.fail(error, values);
   }
-  redirect("/patients");
+  redirect(`/patients/${saved.id}`);
 }
 
 export async function editPatient(id: string, previous: FormState, form: FormData): Promise<FormState> {
@@ -60,8 +62,9 @@ export async function editPatient(id: string, previous: FormState, form: FormDat
     const hospital = await HospitalService.get(db);
     await PatientService.save(db, hospital, { patientId: id, expectedUpdatedAt: parsed.expectedUpdatedAt, draft: parsed.draft, conditionIds: parsed.conditionIds, doctorId: parsed.doctorId, nurseId: parsed.nurseId });
     revalidatePath("/patients");
+    PatientPath.revalidate(id);
   } catch (error) {
     return FormUtil.fail(error, values);
   }
-  redirect("/patients");
+  redirect(`/patients/${id}`);
 }
