@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { DocumentTopics } from "@/components/document/DocumentTopics";
+import { TopicJoinForm } from "@/components/document/TopicJoinForm";
 import { DocumentUpload } from "@/components/document/DocumentUpload";
 import { NotAllowed } from "@/components/ui/NotAllowed";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -15,6 +16,7 @@ async function DocumentsContent() {
       <PageHeader title="Documents" subtitle="The hospital's own guidance. Asha uses these to decide what to ask each patient." />
       <DocumentUpload target={{ kind: "hospital" }} topics={topics.map((topic) => ({ id: topic.id, kind: topic.kind, name: topic.name }))} />
       <DocumentTopics topics={topics} />
+      <TopicJoinForm topics={topics} />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { DocumentRefusedError } from "@/lib/document/error";
 import { InstructionChangeError } from "@/lib/instruction/error";
 import { ImportChoiceError, PatientNotFoundError, PatientSaveError } from "@/lib/patient/error";
 import { CallChangeError } from "@/lib/schedule/error";
+import { TopicJoinError } from "@/lib/topic/error";
 import type { FormState } from "@/lib/auth/type";
 import { DatabaseError, StorageError } from "@/lib/supabase/error";
 
@@ -27,6 +28,7 @@ export class FormUtil {
       error instanceof StorageError ||
       error instanceof PatientSaveError ||
       error instanceof InstructionChangeError ||
+      error instanceof TopicJoinError ||
       error instanceof ImportChoiceError
     ) {
       return { error: error.message, values };
