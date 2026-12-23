@@ -51,6 +51,8 @@ export class CallConstant {
     tooManyCalls: "Too many calls from here right now. Please try again in a few minutes.",
     limitReached: "Asha has taken all her calls for today. Try again tomorrow, or hear the sample.",
     timeUp: "Live calls last up to 5 minutes, so Asha said goodbye.",
+    answeredElsewhere: "This call was answered on another page.",
+    callEnded: "This call has already ended.",
   };
   static readonly LEVEL_TEXT = {
     green: "Green · all well so far",

@@ -37,6 +37,18 @@ class ConversationLine:
             "How have you been feeling since your surgery?"
         ),
     }
+    HOSPITAL_OPENING = {
+        LanguageConstant.TAMIL: (
+            "வணக்கம் {patient}, நான் {agent}, {hospital}-ஓட கேர் அசிஸ்டெண்ட். "
+            "நீங்க சொல்றது உங்க டாக்டருக்கும் நர்ஸுக்கும் தெரியும். "
+            "சர்ஜரிக்கு அப்புறம் நீங்க எப்படி இருக்கீங்க?"
+        ),
+        LanguageConstant.ENGLISH: (
+            "Hello {patient}, I'm {agent}, the care assistant from {hospital}. "
+            "What you tell me will be shared with your doctor and nurse. "
+            "How have you been feeling since your surgery?"
+        ),
+    }
     STILL_THERE = {
         LanguageConstant.TAMIL: "நீங்க இன்னும் லைன்-ல இருக்கீங்களா?",
         LanguageConstant.ENGLISH: "Are you still there?",

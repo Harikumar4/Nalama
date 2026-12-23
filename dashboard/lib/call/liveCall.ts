@@ -1,5 +1,6 @@
 import {
   createLocalAudioTrack,
+  DisconnectReason,
   type LocalAudioTrack,
   type Participant,
   type RemoteTrack,
@@ -9,8 +10,8 @@ import {
   Track,
 } from "livekit-client";
 import { CallConstant } from "@/lib/call/constant";
-import { ConnectionFailedError, MicDeniedError, TooManyCallsError } from "@/lib/call/error";
-import type { Language, Latency, Line, LiveCallEvents, LiveEvent, TokenReply } from "@/lib/call/type";
+import { CallUnavailableError, ConnectionFailedError, MicDeniedError, TooManyCallsError } from "@/lib/call/error";
+import type { Language, Latency, Line, LiveCallEvents, LiveEvent, TokenReply, TokenSource } from "@/lib/call/type";
 import { CallUtil } from "@/lib/call/util";
 
 export class LiveCall {
@@ -21,7 +22,10 @@ export class LiveCall {
   pendingLatency: Latency | null = null;
   run = 0;
 
-  constructor(readonly events: LiveCallEvents) {}
+  constructor(
+    readonly events: LiveCallEvents,
+    readonly tokenSource?: TokenSource,
+  ) {}
 
   async start(language: Language): Promise<void> {
     const run = ++this.run;
@@ -31,7 +35,7 @@ export class LiveCall {
     if (this.cancelled(run)) return mic.stop();
     this.mic = mic;
     try {
-      const grant = await this.fetchToken(language);
+      const grant = await (this.tokenSource ?? ((chosen) => this.fetchToken(chosen)))(language);
       if (this.cancelled(run)) return;
       const room = new Room();
       this.room = room;
@@ -43,7 +47,7 @@ export class LiveCall {
     } catch (error) {
       if (this.cancelled(run)) return;
       await this.end();
-      if (error instanceof ConnectionFailedError || error instanceof TooManyCallsError) throw error;
+      if (error instanceof ConnectionFailedError || error instanceof TooManyCallsError || error instanceof CallUnavailableError) throw error;
       throw new ConnectionFailedError(error instanceof Error ? error.message : String(error));
     }
     this.events.onConnected();
@@ -62,6 +66,15 @@ export class LiveCall {
     this.audio.forEach((element) => element.remove());
     this.audio = [];
     await room?.disconnect();
+  }
+
+  silence(): void {
+    this.mic?.stop();
+  }
+
+  setMuted(muted: boolean): void {
+    if (muted) void this.mic?.mute();
+    else void this.mic?.unmute();
   }
 
   async openMic(): Promise<LocalAudioTrack> {
@@ -110,7 +123,7 @@ export class LiveCall {
       const event = CallUtil.parseEvent(payload);
       if (event) this.onEvent(event);
     });
-    room.on(RoomEvent.Disconnected, () => this.events.onEnded());
+    room.on(RoomEvent.Disconnected, (reason) => this.events.onEnded(reason === DisconnectReason.ROOM_DELETED));
     room.registerTextStreamHandler(CallConstant.TRANSCRIPTION_TOPIC, (reader, info) => {
       const who = info.identity === room.localParticipant.identity ? "patient" : "asha";
       void this.readSegment(reader, who);

@@ -8,6 +8,17 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "4mb",
     },
   },
+  async headers() {
+    const privateHeaders = [
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      { key: "Cache-Control", value: "no-store" },
+    ];
+    return [
+      { source: "/call/:path*", headers: privateHeaders },
+      { source: "/api/phone/:path*", headers: privateHeaders },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

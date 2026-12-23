@@ -18,3 +18,13 @@ export class TooManyCallsError extends Error {
     this.name = "TooManyCallsError";
   }
 }
+
+export class CallUnavailableError extends Error {
+  readonly reason: "answeredElsewhere" | "callEnded";
+
+  constructor(reason: "answeredElsewhere" | "callEnded") {
+    super(`The call is not available: ${reason}.`);
+    this.name = "CallUnavailableError";
+    this.reason = reason;
+  }
+}

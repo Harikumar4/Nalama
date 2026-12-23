@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import Callable
 
 from livekit.agents import AgentSession, JobContext
 
@@ -66,7 +67,14 @@ class CallCap:
         saying, says a fixed goodbye, tells the page, and hangs up.
     """
 
-    def __init__(self, session: AgentSession, ctx: JobContext, language: str) -> None:
+    def __init__(
+        self,
+        session: AgentSession,
+        ctx: JobContext,
+        language: str,
+        max_s: int = CallLimit.MAX_CALL_S,
+        on_end: Callable[[], None] | None = None,
+    ) -> None:
         """
         Description:
             Prepares the cap for one call. Call start once the session is running.
@@ -75,7 +83,11 @@ class CallCap:
             session: the call's LiveKit session.
             ctx: the LiveKit job for this call, used to hang up.
             language: the call language, which picks the goodbye line.
+            max_s: how long the call may last, in seconds.
+            on_end: called just before hanging up at the cap, if given.
         """
+        self.max_s = max_s
+        self.on_end = on_end
         self.session = session
         self.ctx = ctx
         self.language = language
@@ -101,12 +113,14 @@ class CallCap:
         Description:
             Waits until GOODBYE_LEAD_S before the cap, then says goodbye and hangs up.
         """
-        await asyncio.sleep(CallLimit.MAX_CALL_S - CallLimit.GOODBYE_LEAD_S)
+        await asyncio.sleep(self.max_s - CallLimit.GOODBYE_LEAD_S)
         logger.info("[CallCap.run] cap reached | room=%s", self.ctx.room.name)
         await self.session.interrupt(force=True)
         await self.session.say(
             ConversationLine.TIME_UP_GOODBYE[self.language], allow_interruptions=False
         )
         await WebCallUtil.publish(self.ctx.room, WebEvent.TIME_UP)
+        if self.on_end is not None:
+            self.on_end()
         await self.ctx.delete_room()
         self.ctx.shutdown(reason=CallEvent.TIME_UP_REASON)
