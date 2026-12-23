@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Callable
 
 from livekit.agents import (
     AgentSession,
@@ -22,7 +23,13 @@ class SilenceWatcher:
         restarted the whole check in testing.
     """
 
-    def __init__(self, session: AgentSession, ctx: JobContext, language: str) -> None:
+    def __init__(
+        self,
+        session: AgentSession,
+        ctx: JobContext,
+        language: str,
+        on_end: Callable[[], None] | None = None,
+    ) -> None:
         """
         Description:
             Prepares the watcher for one call. Call attach to start listening.
@@ -31,7 +38,10 @@ class SilenceWatcher:
             session: the call's LiveKit session.
             ctx: the LiveKit job for this call, used to hang up.
             language: the call language, which picks the fixed lines.
+            on_end: called just before hanging up on a silent patient, if given.
         """
+        self.on_end = on_end
+        self.paused = False
         self.session = session
         self.ctx = ctx
         self.language = language
@@ -53,7 +63,7 @@ class SilenceWatcher:
         Args:
             event: LiveKit's user state change.
         """
-        if event.new_state == CallEvent.USER_AWAY and not self.is_checking():
+        if event.new_state == CallEvent.USER_AWAY and not self.paused and not self.is_checking():
             self.check_task = asyncio.create_task(self.check_in())
 
     def on_patient_words(self, event: UserInputTranscribedEvent) -> None:
@@ -76,6 +86,22 @@ class SilenceWatcher:
         if self.is_checking() and self.check_task is not None:
             self.check_task.cancel()
 
+    def pause(self) -> None:
+        """
+        Description:
+            Stops watching for silence and cancels a check in progress, while the patient's
+            connection is down.
+        """
+        self.paused = True
+        self.cancel()
+
+    def resume(self) -> None:
+        """
+        Description:
+            Watches for silence again once the patient is back.
+        """
+        self.paused = False
+
     def is_checking(self) -> bool:
         """
         Description:
@@ -96,5 +122,7 @@ class SilenceWatcher:
         await self.session.say(ConversationLine.STILL_THERE[self.language])
         await asyncio.sleep(CallTiming.SILENCE_BEFORE_CHECK_S)
         await self.session.say(ConversationLine.SILENT_GOODBYE[self.language])
+        if self.on_end is not None:
+            self.on_end()
         await self.ctx.delete_room()
         self.ctx.shutdown(reason=CallEvent.SILENT_REASON)

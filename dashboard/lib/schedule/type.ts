@@ -9,7 +9,25 @@ export type CallItem = {
   hasChanger: boolean;
 };
 
-export type HistoryItem = { id: string; scheduledAt: string; status: string };
+export type TranscriptLine = { position: number; speaker: string; text: string; saidAt: string };
+
+export type ReplyTiming = { position: number; endOfSpeechMs: number | null; sttMs: number | null; llmFirstWordMs: number | null; ttsFirstSoundMs: number | null; totalMs: number | null };
+
+export type HistoryItem = {
+  id: string;
+  scheduledAt: string;
+  status: string;
+  trigger: string;
+  language: string | null;
+  startedAt: string;
+  answeredAt: string | null;
+  endedAt: string | null;
+  endReason: string | null;
+  startedByName: string | null;
+  hasStarter: boolean;
+  lines: TranscriptLine[];
+  timings: ReplyTiming[];
+};
 
 export type PatientCalls = { upcoming: CallItem[]; notMade: CallItem[]; history: HistoryItem[] };
 

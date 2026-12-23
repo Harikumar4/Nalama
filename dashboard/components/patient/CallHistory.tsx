@@ -1,6 +1,5 @@
 import { Notice } from "@/components/ui/Notice";
-import { PatientFormat } from "@/lib/patient/format";
-import { ScheduleConstant } from "@/lib/schedule/constant";
+import { CallHistoryRow } from "@/components/patient/CallHistoryRow";
 import type { HistoryItem } from "@/lib/schedule/type";
 import { UiConstant } from "@/lib/ui/constant";
 
@@ -15,10 +14,7 @@ export function CallHistory({ history, visible }: { history: HistoryItem[]; visi
       ) : (
         <ul className="space-y-2">
           {history.map((call) => (
-            <li key={call.id} className="flex justify-between rounded-xl border border-line bg-white/60 px-3 py-2 text-sm">
-              <span>{PatientFormat.callTime(call.scheduledAt)}</span>
-              <span className="text-ink-soft">{ScheduleConstant.HISTORY_LABEL[call.status] ?? call.status}</span>
-            </li>
+            <CallHistoryRow key={call.id} call={call} />
           ))}
         </ul>
       )}

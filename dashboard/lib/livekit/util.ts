@@ -15,6 +15,18 @@ export class TokenUtil {
     return `${LiveKitConstant.IDENTITY_PREFIX}-${TokenUtil.shortId()}`;
   }
 
+  static dispatchName(): string {
+    return process.env[LiveKitConstant.ENV_DISPATCH_NAME]?.trim() || LiveKitConstant.DEFAULT_DISPATCH_NAME;
+  }
+
+  static callRoom(callId: string): string {
+    return `${LiveKitConstant.CALL_ROOM_PREFIX}-${callId}`;
+  }
+
+  static callIdentity(callId: string): string {
+    return `${LiveKitConstant.CALL_IDENTITY_PREFIX}-${callId}`;
+  }
+
   static async language(request: Request): Promise<TokenLanguage> {
     const text = await request.text();
     if (!text.trim()) return LiveKitConstant.LANGUAGES[0];

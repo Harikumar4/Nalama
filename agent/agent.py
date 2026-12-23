@@ -10,6 +10,9 @@ LiveKit's CLI needs the server and its session function at module level, the one
 exception to the module-level rule in the coding standards. The session function is registered
 under a fixed dispatch name, which the page's token uses to call her.
 
+A call from a patient's own page carries a call id in its job metadata and is run by
+`HospitalCall`; every other call is a "Try it" call from the landing page and works as before.
+
 Web calls (not console) default to English, take at most 5 minutes, count against a daily
 limit, and send each reply's latency to the page.
 """
@@ -28,11 +31,13 @@ from call import (
 )
 from config import DispatchName, SettingsLoader
 from conversation import ConversationLine, NalamaAgent
+from hospital_call import HospitalCall, HospitalCallUtil
 
+SettingsLoader.load_env()
 server = AgentServer()
 
 
-@server.rtc_session(agent_name=DispatchName.VALUE)
+@server.rtc_session(agent_name=DispatchName.current())
 async def entrypoint(ctx: JobContext) -> None:
     """
     Description:
@@ -44,6 +49,10 @@ async def entrypoint(ctx: JobContext) -> None:
         ctx: the LiveKit job for this call.
     """
     settings = SettingsLoader.load()
+    call_id = HospitalCallUtil.call_id(ctx.job.metadata)
+    if call_id is not None:
+        await HospitalCall(ctx, settings, call_id).run()
+        return
     web = not ctx.is_fake_job()
     if web:
         visitor = await ctx.wait_for_participant()
@@ -58,7 +67,7 @@ async def entrypoint(ctx: JobContext) -> None:
     if web:
         ReplyLatency(session, ctx).attach()
     lifetime.attach()
-    await session.start(agent=NalamaAgent(settings), room=ctx.room)
+    await session.start(agent=NalamaAgent(settings), room=ctx.room, record=False)
     if not allowed:
         await DailyLimit.refuse(session, ctx, settings.default_language)
         return

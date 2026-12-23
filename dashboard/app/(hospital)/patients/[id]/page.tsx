@@ -6,6 +6,7 @@ import { InstructionBox } from "@/components/patient/InstructionBox";
 import { InstructionUsed } from "@/components/patient/InstructionUsed";
 import { PatientBlocked } from "@/components/patient/PatientBlocked";
 import { PatientCalls } from "@/components/patient/PatientCalls";
+import { PatientPhone } from "@/components/phone/PatientPhone";
 import { PatientDetails } from "@/components/patient/PatientDetails";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -13,6 +14,9 @@ import { Session } from "@/lib/auth/session";
 import { HospitalService } from "@/lib/hospital/hospital";
 import { InstructionService } from "@/lib/instruction/instruction";
 import { PatientAccess } from "@/lib/patient/access";
+import { PhoneConstant } from "@/lib/phone/constant";
+import { PhoneStaffService } from "@/lib/phone/staff";
+import { PhoneUtil } from "@/lib/phone/util";
 import { PatientNotFoundError } from "@/lib/patient/error";
 import { PatientFormat } from "@/lib/patient/format";
 import { PatientService } from "@/lib/patient/patient";
@@ -42,6 +46,7 @@ async function PatientContent({ params }: { params: Promise<{ id: string }> }) {
     DocumentService.hospitalFiles(db),
     canEdit ? DocumentService.patientFiles(db, id) : Promise.resolve([]),
   ]);
+  const phone = canEdit && PhoneConstant.enabled() ? await PhoneStaffService.status(db, id) : null;
   const selection = DocumentSelection.choose(
     { id: detail.patient.surgery_id, name: detail.surgeryName },
     topics.filter((topic) => chosen.includes(topic.id)),
@@ -74,6 +79,9 @@ async function PatientContent({ params }: { params: Promise<{ id: string }> }) {
         </Notice>
       )}
       {!canEdit && <Notice kind="note">You can read this page, but only the admin and this patient&apos;s own doctor and nurse can change it.</Notice>}
+      {canEdit && PhoneConstant.enabled() && (
+        <PatientPhone patientId={id} firstName={PhoneUtil.firstName(detail.patient.full_name)} ready={lacking.length === 0} initial={phone} />
+      )}
       <PatientDetails detail={detail} defaultLanguage={PatientUtil.isLanguage(hospital.default_language) ? hospital.default_language : "ta"} />
       <PatientCalls calls={calls} patientId={id} canEdit={canEdit} hours={{ start: hospital.calling_start, end: hospital.calling_end }} />
       <PatientDocuments selection={selection} own={ownFiles} canSeeOwn={canEdit} canEdit={canEdit} patientId={id} />

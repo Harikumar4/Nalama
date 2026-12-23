@@ -8,7 +8,9 @@ export type AshaState = "listening" | "thinking" | "speaking";
 
 export type Level = "green" | "yellow";
 
-export type NoticeKind = "micDenied" | "connectionFailed" | "tooManyCalls" | "limitReached" | "timeUp";
+export type NoticeKind = "micDenied" | "connectionFailed" | "tooManyCalls" | "limitReached" | "timeUp" | "answeredElsewhere" | "callEnded";
+
+export type TokenSource = (language: Language) => Promise<TokenReply>;
 
 export type Latency = { heard: number; thought: number; spoke: number };
 
@@ -35,7 +37,7 @@ export type LiveCallEvents = {
   onState: (state: AshaState) => void;
   onLine: (line: Line) => void;
   onNotice: (kind: NoticeKind) => void;
-  onEnded: () => void;
+  onEnded: (deleted: boolean) => void;
 };
 
 export type LiveEvent =

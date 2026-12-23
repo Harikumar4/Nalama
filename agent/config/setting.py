@@ -24,6 +24,8 @@ class Settings:
         deepgram_voice_english: the Deepgram Flux voice she speaks English with.
         deepgram_voice_tamil: the Deepgram Flux voice she speaks Tamil with.
         daily_call_limit: how many web calls she takes per day.
+        patient_name: the cleaned name of the patient being called, only on a call from the
+            patient's own page.
     """
 
     agent_name: str
@@ -37,6 +39,7 @@ class Settings:
     deepgram_voice_english: str
     deepgram_voice_tamil: str
     daily_call_limit: int
+    patient_name: str | None = None
 
 
 class SettingsLoader:
