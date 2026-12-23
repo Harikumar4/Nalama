@@ -35,7 +35,7 @@ export function PatientCalls({
       {calls.notMade.length > 0 && (
         <div className="space-y-2">
           <h3 className="text-[13px] font-bold uppercase tracking-[0.08em] text-ink-soft">Not made</h3>
-          <p className="text-xs text-ink-soft">These were scheduled for a time that has passed. Nalama doesn&apos;t make calls yet, so none of them happened.</p>
+          <p className="text-xs text-ink-soft">These were scheduled for a time that has passed. Scheduled calls don&apos;t ring by themselves yet, so none of them happened. You can use Call now instead.</p>
           <ul className="space-y-2">
             {calls.notMade.map((call) => (
               <CallRow key={`${call.id}|${call.scheduledAt}|${call.changedAt}`} call={call} patientId={patientId} canEdit={canEdit} />

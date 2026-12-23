@@ -1,3 +1,6 @@
+import os
+
+
 class LanguageConstant:
     """
     Description:
@@ -27,10 +30,23 @@ class DispatchName:
     Description:
         The name Asha's agent server registers under, which the page's token uses to dispatch
         her into a room. Fixed on purpose and separate from AGENT_NAME, so renaming her never
-        breaks dispatch. The same value lives in `dashboard/lib/livekit/constant.ts`.
+        breaks dispatch. DISPATCH_NAME overrides it, so a laptop can register as nalama-dev and
+        never take the live agent's calls. The dashboard reads the same variable.
     """
 
-    VALUE = "nalama"
+    DEFAULT = "nalama"
+    ENV = "DISPATCH_NAME"
+
+    @staticmethod
+    def current() -> str:
+        """
+        Description:
+            Reads the dispatch name. The environment must be loaded first.
+
+        Returns:
+            DISPATCH_NAME when it is set, otherwise nalama.
+        """
+        return os.getenv(DispatchName.ENV, "").strip() or DispatchName.DEFAULT
 
 
 class SettingDefault:

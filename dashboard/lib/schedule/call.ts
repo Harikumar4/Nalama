@@ -7,7 +7,7 @@ import { PatientService } from "@/lib/patient/patient";
 import { ScheduleConstant } from "@/lib/schedule/constant";
 import { CallChangeError } from "@/lib/schedule/error";
 import { CallRules } from "@/lib/schedule/rules";
-import type { CallExpectation, CallItem, PatientCalls } from "@/lib/schedule/type";
+import type { CallExpectation, CallItem, PatientCalls, ReplyTiming, TranscriptLine } from "@/lib/schedule/type";
 import type { Db, Row } from "@/lib/supabase/type";
 import { SupabaseUtil } from "@/lib/supabase/util";
 
@@ -16,16 +16,32 @@ export class CallService {
     const { data, error } = await db
       .from("calls")
       .select(
-        "id, status, scheduled_at, changed_at, created_at, created_by, changed_by, creator:staff!calls_created_by_same_hospital_fk(full_name), changer:staff!calls_changed_by_same_hospital_fk(full_name)",
+        "id, status, trigger, language, scheduled_at, changed_at, created_at, created_by, changed_by, answered_at, ended_at, end_reason, started_by, starter:staff!calls_started_by_same_hospital_fk(full_name), creator:staff!calls_created_by_same_hospital_fk(full_name), changer:staff!calls_changed_by_same_hospital_fk(full_name)",
       )
       .eq("patient_id", patientId)
-      .neq("status", "cancelled")
       .order("scheduled_at");
     SupabaseUtil.check(error);
+    const ids = (data ?? []).filter((row) => row.status !== "scheduled").map((row) => row.id);
+    const transcript = await CallService.transcript(db, ids);
     const result: PatientCalls = { upcoming: [], notMade: [], history: [] };
     for (const row of data ?? []) {
+      if (row.status === "cancelled" && row.trigger !== "call_now") continue;
       if (row.status !== "scheduled") {
-        result.history.push({ id: row.id, scheduledAt: row.scheduled_at, status: row.status });
+        result.history.push({
+          id: row.id,
+          scheduledAt: row.scheduled_at,
+          status: row.status,
+          trigger: row.trigger,
+          language: row.language,
+          startedAt: row.created_at,
+          answeredAt: row.answered_at,
+          endedAt: row.ended_at,
+          endReason: row.end_reason,
+          startedByName: row.starter?.full_name ?? null,
+          hasStarter: row.started_by !== null,
+          lines: transcript.lines.get(row.id) ?? [],
+          timings: transcript.timings.get(row.id) ?? [],
+        });
         continue;
       }
       const item: CallItem = {
@@ -43,6 +59,45 @@ export class CallService {
     }
     result.history.reverse();
     return result;
+  }
+
+  static async transcript(db: Db, callIds: string[]): Promise<{ lines: Map<string, TranscriptLine[]>; timings: Map<string, ReplyTiming[]> }> {
+    const lines = new Map<string, TranscriptLine[]>();
+    const timings = new Map<string, ReplyTiming[]>();
+    if (callIds.length === 0) return { lines, timings };
+    const positions = new Map<string, { callId: string; position: number }>();
+    for (let from = 0; ; from += ScheduleConstant.PAGE_ROWS) {
+      const turns = await db
+        .from("transcript_turns")
+        .select("id, call_id, position, speaker, text, said_at")
+        .in("call_id", callIds)
+        .order("call_id")
+        .order("position")
+        .range(from, from + ScheduleConstant.PAGE_ROWS - 1);
+      SupabaseUtil.check(turns.error);
+      for (const turn of turns.data ?? []) {
+        positions.set(turn.id, { callId: turn.call_id, position: turn.position });
+        lines.set(turn.call_id, [...(lines.get(turn.call_id) ?? []), { position: turn.position, speaker: turn.speaker, text: turn.text, saidAt: turn.said_at }]);
+      }
+      if ((turns.data?.length ?? 0) < ScheduleConstant.PAGE_ROWS) break;
+    }
+    for (let from = 0; ; from += ScheduleConstant.PAGE_ROWS) {
+      const rows = await db
+        .from("reply_timings")
+        .select("call_id, turn_id, end_of_speech_ms, stt_ms, llm_first_word_ms, tts_first_sound_ms, total_ms")
+        .in("call_id", callIds)
+        .order("call_id")
+        .order("turn_id")
+        .range(from, from + ScheduleConstant.PAGE_ROWS - 1);
+      SupabaseUtil.check(rows.error);
+      for (const row of rows.data ?? []) {
+        const at = positions.get(row.turn_id);
+        if (!at) continue;
+        timings.set(row.call_id, [...(timings.get(row.call_id) ?? []), { position: at.position, endOfSpeechMs: row.end_of_speech_ms, sttMs: row.stt_ms, llmFirstWordMs: row.llm_first_word_ms, ttsFirstSoundMs: row.tts_first_sound_ms, totalMs: row.total_ms }]);
+      }
+      if ((rows.data?.length ?? 0) < ScheduleConstant.PAGE_ROWS) break;
+    }
+    return { lines, timings };
   }
 
   static async add(db: Db, staff: SessionStaff, hospital: Row<"hospitals">, patientId: string, whenText: string, now = new Date()): Promise<void> {
