@@ -19,8 +19,8 @@ export function Field({
   return (
     <label className="block">
       <span className="text-[13px] font-semibold text-ink">{label}</span>
-      {hint && <span className="mt-0.5 block text-xs text-ink-soft">{hint}</span>}
       <span className="mt-1.5 block">{children}</span>
+      {hint && <span className="mt-1 block text-xs text-ink-soft">{hint}</span>}
       {mine && (
         <span role="alert" className="mt-1 block text-xs font-medium text-alarm">
           {error}
