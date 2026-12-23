@@ -90,6 +90,7 @@ export class TestHospital {
       "document_chunks",
       "documents",
       "patient_conditions",
+      "patient_pages",
       "patients",
       "topic_aliases",
       "care_topics",
