@@ -113,4 +113,58 @@ describe("reading one row", () => {
     expect(ImportService.draft(["A", "12", "TKR", "05/12/2026"], mapping)).toHaveProperty("reason");
     expect(ImportService.draft(["A", "9876543210", "TKR", "later"], mapping)).toHaveProperty("reason");
   });
+
+  it("makes a row bad, with a clear reason, for every kind of wrong phone number", () => {
+    const reasons = (phone: string) => {
+      const built = ImportService.draft(["Asha Test", phone, "TKR", "05/12/2026"], mapping);
+      return "reason" in built ? built.reason : null;
+    };
+    expect(reasons("987654321")).toMatch(/too few digits/);
+    expect(reasons("98765432101")).toMatch(/Indian mobile|too many/);
+    expect(reasons("98765abc10")).toMatch(/letters/);
+    expect(reasons("+1 415 555 2671")).toMatch(/Indian mobile/);
+    expect(reasons("5876543210")).toMatch(/start with 6, 7, 8 or 9/);
+    expect(reasons("9.00001E+09")).toMatch(/Excel shortened.*Number or Text/);
+  });
+
+  it("uses the first valid number when the first piece is bad, and warns", () => {
+    const built = ImportService.draft(["Asha Test", "12345 / 9876543210 / 9876543211", "TKR", "05/12/2026"], mapping);
+    if (!("draft" in built)) throw new Error("expected a draft");
+    expect(built.draft.phone).toBe("9876543210");
+    expect(built.warnings[0]).toMatch(/Two phone numbers/);
+    expect(built.warnings[1]).toMatch(/"12345".*Ignored it and used 9876543210/);
+  });
+
+  it("warns, naming the number, when only one of two is valid", () => {
+    const built = ImportService.draft(["Asha Test", "9876543210 / 98765", "TKR", "05/12/2026"], mapping);
+    if (!("draft" in built)) throw new Error("expected a draft");
+    expect(built.draft.phone).toBe("9876543210");
+    expect(built.warnings).toEqual([`"98765" in the phone cell isn't a valid mobile number. Ignored it and used 9876543210.`]);
+    const single = ImportService.draft(["Asha Test", "9876543210", "TKR", "05/12/2026"], mapping);
+    if (!("draft" in single)) throw new Error("expected a draft");
+    expect(single.warnings).toEqual([]);
+  });
+
+  it("reads a discharge date that has a time after it", () => {
+    const built = ImportService.draft(["Asha Test", "9876543210", "TKR", "11/12/2026 14:30"], mapping, new Date("2026-12-19T00:00:00Z"));
+    if (!("draft" in built)) throw new Error("expected a draft");
+    expect(built.draft.dischargeDate).toBe("2026-12-11");
+  });
+
+  it("makes a row bad when the discharge date is more than 60 days ahead", () => {
+    const now = new Date("2026-12-19T00:00:00Z");
+    const near = ImportService.draft(["Asha Test", "9876543210", "TKR", "17/02/2027"], mapping, now);
+    expect("draft" in near).toBe(true);
+    const far = ImportService.draft(["Asha Test", "9876543210", "TKR", "18/02/2027"], mapping, now);
+    expect(far).toMatchObject({ reason: expect.stringMatching(/more than 60 days away/) });
+    expect(ImportService.draft(["Asha Test", "9876543210", "TKR", "05/12/2062"], mapping, now)).toHaveProperty("reason");
+  });
+
+  it("makes a row bad when the name has no letters", () => {
+    expect(ImportService.draft(["?????", "9876543210", "TKR", "05/12/2026"], mapping)).toMatchObject({ reason: expect.stringMatching(/needs letters/) });
+    expect(ImportService.draft(["1234", "9876543210", "TKR", "05/12/2026"], mapping)).toHaveProperty("reason");
+    expect(ImportService.draft(["--", "9876543210", "TKR", "05/12/2026"], mapping)).toHaveProperty("reason");
+    expect("draft" in ImportService.draft(["லக்ஷ்மி", "9876543210", "TKR", "05/12/2026"], mapping)).toBe(true);
+    expect("draft" in ImportService.draft(["A. K. 2nd", "9876543210", "TKR", "05/12/2026"], mapping)).toBe(true);
+  });
 });
