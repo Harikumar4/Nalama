@@ -627,6 +627,7 @@ isOneToOne: false
       claim_review: { Args: { p_call_id: string }; Returns: Json };
       fail_review: { Args: { p_call_id: string; p_attempt: number }; Returns: boolean };
       mark_call_seen: { Args: { p_call_id: string }; Returns: boolean };
+      patient_list: { Args: { p_search: string; p_page: number; p_size: number }; Returns: Json };
       save_review: { Args: { p_call_id: string; p_attempt: number; p_result: Json }; Returns: boolean };
       set_call_level: { Args: { p_call_id: string; p_level: string }; Returns: boolean };
       rejoin_call: { Args: { p_token: string; p_call_id: string }; Returns: Json };

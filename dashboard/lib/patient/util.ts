@@ -1,7 +1,10 @@
 import { AuthConstant } from "@/lib/auth/constant";
 import type { Language } from "@/lib/auth/type";
 import { PatientConstant } from "@/lib/patient/constant";
-import type { FieldKey, Mapping } from "@/lib/patient/type";
+import { PatientListError } from "@/lib/patient/error";
+import type { FieldKey, Listed, ListedCall, Mapping } from "@/lib/patient/type";
+import type { ResultFacts, ResultLabel } from "@/lib/result/type";
+import type { Json } from "@/lib/supabase/database";
 
 export class PatientUtil {
   static cell(row: string[], mapping: Mapping, key: FieldKey): string {
@@ -182,6 +185,33 @@ export class PatientUtil {
     const digits = text.replace(/\D/g, "");
     if (digits.length >= 3) parts.push(`phone.ilike.${quote(like(digits))}`);
     return parts.join(",");
+  }
+
+  static listed(data: Json): Listed {
+    if (data === null || typeof data !== "object" || Array.isArray(data) || typeof data.total !== "number" || !Array.isArray(data.items)) throw new PatientListError();
+    return data as unknown as Listed;
+  }
+
+  static resultFacts(call: ListedCall): ResultFacts {
+    return {
+      status: call.status,
+      endReason: call.end_reason,
+      answeredAt: call.answered_at,
+      endedAt: call.ended_at,
+      level: call.level,
+      staffLevel: call.staff_level,
+      staffName: call.staff_name,
+      ashaLevel: call.asha_level,
+      reviewLevel: call.review_level,
+      reviewStatus: call.review_status,
+      reviewStartedAt: call.review_started_at,
+      saidGoodbye: call.said_goodbye,
+      safetyAnswered: call.safety_answered,
+    };
+  }
+
+  static resultRank(label: ResultLabel | null): number {
+    return label ? PatientConstant.RESULT_RANK[label.kind] : PatientConstant.NO_RESULT_RANK;
   }
 
   static isId(value: string): boolean {

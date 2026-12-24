@@ -4,6 +4,8 @@ import type { SessionStaff } from "@/lib/auth/type";
 import { PatientAccess } from "@/lib/patient/access";
 import { PatientFormat } from "@/lib/patient/format";
 import { PatientService } from "@/lib/patient/patient";
+import { ResultService } from "@/lib/result/result";
+import type { CallResult } from "@/lib/result/type";
 import { ScheduleConstant } from "@/lib/schedule/constant";
 import { CallChangeError } from "@/lib/schedule/error";
 import { CallRules } from "@/lib/schedule/rules";
@@ -12,17 +14,18 @@ import type { Db, Row } from "@/lib/supabase/type";
 import { SupabaseUtil } from "@/lib/supabase/util";
 
 export class CallService {
-  static async forPatient(db: Db, patientId: string, now: Date): Promise<PatientCalls> {
+  static async forPatient(db: Db, patientId: string, now: Date, withResult = false): Promise<PatientCalls> {
     const { data, error } = await db
       .from("calls")
       .select(
-        "id, status, trigger, language, scheduled_at, changed_at, created_at, created_by, changed_by, answered_at, ended_at, end_reason, started_by, starter:staff!calls_started_by_same_hospital_fk(full_name), creator:staff!calls_created_by_same_hospital_fk(full_name), changer:staff!calls_changed_by_same_hospital_fk(full_name)",
+        "id, status, trigger, language, scheduled_at, changed_at, created_at, created_by, changed_by, answered_at, ended_at, end_reason, started_by, level, level_reason, summary, asha_level, review_level, staff_level, said_goodbye, review_status, review_started_at, review_attempts, staffer:staff!calls_staff_level_by_same_hospital_fk(full_name, role), starter:staff!calls_started_by_same_hospital_fk(full_name), creator:staff!calls_created_by_same_hospital_fk(full_name), changer:staff!calls_changed_by_same_hospital_fk(full_name)",
       )
       .eq("patient_id", patientId)
       .order("scheduled_at");
     SupabaseUtil.check(error);
     const ids = (data ?? []).filter((row) => row.status !== "scheduled").map((row) => row.id);
     const transcript = await CallService.transcript(db, ids);
+    const results = withResult ? await ResultService.forCalls(db, data ?? [], transcript.lineOf, now) : new Map<string, CallResult>();
     const result: PatientCalls = { upcoming: [], notMade: [], history: [] };
     for (const row of data ?? []) {
       if (row.status === "cancelled" && row.trigger !== "call_now") continue;
@@ -41,6 +44,7 @@ export class CallService {
           hasStarter: row.started_by !== null,
           lines: transcript.lines.get(row.id) ?? [],
           timings: transcript.timings.get(row.id) ?? [],
+          result: results.get(row.id) ?? null,
         });
         continue;
       }
@@ -61,10 +65,11 @@ export class CallService {
     return result;
   }
 
-  static async transcript(db: Db, callIds: string[]): Promise<{ lines: Map<string, TranscriptLine[]>; timings: Map<string, ReplyTiming[]> }> {
+  static async transcript(db: Db, callIds: string[]): Promise<{ lines: Map<string, TranscriptLine[]>; timings: Map<string, ReplyTiming[]>; lineOf: Map<string, number> }> {
     const lines = new Map<string, TranscriptLine[]>();
     const timings = new Map<string, ReplyTiming[]>();
-    if (callIds.length === 0) return { lines, timings };
+    const lineOf = new Map<string, number>();
+    if (callIds.length === 0) return { lines, timings, lineOf };
     const positions = new Map<string, { callId: string; position: number }>();
     for (let from = 0; ; from += ScheduleConstant.PAGE_ROWS) {
       const turns = await db
@@ -77,6 +82,7 @@ export class CallService {
       SupabaseUtil.check(turns.error);
       for (const turn of turns.data ?? []) {
         positions.set(turn.id, { callId: turn.call_id, position: turn.position });
+        lineOf.set(turn.id, turn.position);
         lines.set(turn.call_id, [...(lines.get(turn.call_id) ?? []), { position: turn.position, speaker: turn.speaker, text: turn.text, saidAt: turn.said_at }]);
       }
       if ((turns.data?.length ?? 0) < ScheduleConstant.PAGE_ROWS) break;
@@ -97,7 +103,7 @@ export class CallService {
       }
       if ((rows.data?.length ?? 0) < ScheduleConstant.PAGE_ROWS) break;
     }
-    return { lines, timings };
+    return { lines, timings, lineOf };
   }
 
   static async add(db: Db, staff: SessionStaff, hospital: Row<"hospitals">, patientId: string, whenText: string, now = new Date()): Promise<void> {

@@ -15,7 +15,8 @@ async function PatientsContent({ searchParams }: { searchParams: PageProps<"/pat
   const page = typeof query.page === "string" ? Number(query.page) : 1;
   const { staff, db } = await Session.page();
   const admin = staff.role === "admin";
-  const list = await PatientService.list(db, search, page);
+  const now = new Date();
+  const list = await PatientService.list(db, search, page, now);
   return (
     <div className="space-y-5">
       <PageHeader
@@ -66,7 +67,7 @@ async function PatientsContent({ searchParams }: { searchParams: PageProps<"/pat
             </div>
             <ul className="space-y-2 lg:space-y-0">
               {list.items.map((patient) => (
-                <PatientRow key={patient.id} patient={patient} canEdit={admin || patient.doctorId === staff.id || patient.nurseId === staff.id} />
+                <PatientRow key={patient.id} patient={patient} canEdit={admin || patient.doctorId === staff.id || patient.nurseId === staff.id} now={now} />
               ))}
             </ul>
           </div>

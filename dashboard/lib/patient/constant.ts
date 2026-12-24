@@ -1,4 +1,5 @@
 import type { ImportField } from "@/lib/patient/type";
+import type { ResultKind } from "@/lib/result/type";
 
 export class PatientConstant {
   static readonly FIELDS: ImportField[] = [
@@ -42,4 +43,6 @@ export class PatientConstant {
   static readonly MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   static readonly EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30);
   static readonly SEARCH_MAX = 60;
+  static readonly RESULT_RANK: Record<ResultKind, number> = { red: 0, yellow: 1, checks_incomplete: 2, not_complete: 2, green: 3, reading: 4, not_ready: 4 };
+  static readonly NO_RESULT_RANK = 4;
 }

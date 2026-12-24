@@ -1,4 +1,5 @@
 import type { Language } from "@/lib/auth/type";
+import type { ResultLabel } from "@/lib/result/type";
 
 export type ImportField = { key: FieldKey; label: string; required: boolean; aliases: string[] };
 
@@ -80,7 +81,31 @@ export type PatientListItem = {
   nurseId: string | null;
   language: Language | null;
   nextCall: string | null;
+  result: ResultLabel | null;
+  unseenSince: string | null;
 };
+
+export type ListedCall = {
+  id: string;
+  status: string;
+  end_reason: string | null;
+  answered_at: string | null;
+  ended_at: string | null;
+  level: string | null;
+  staff_level: string | null;
+  staff_name: string | null;
+  asha_level: string | null;
+  review_level: string | null;
+  review_status: string;
+  review_started_at: string | null;
+  said_goodbye: boolean | null;
+  safety_answered: number;
+  unseen: boolean;
+};
+
+export type ListedPatient = { patient_id: string; rank: number; call: ListedCall | null };
+
+export type Listed = { total: number; items: ListedPatient[] };
 
 export type PatientPage = { items: PatientListItem[]; total: number; page: number; pages: number };
 
