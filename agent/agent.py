@@ -31,10 +31,10 @@ from call import (
 )
 from config import DispatchName, SettingsLoader
 from conversation import ConversationLine, NalamaAgent
-from hospital_call import HospitalCall, HospitalCallUtil
+from hospital_call import HospitalCall, HospitalCallLimit, HospitalCallUtil
 
 SettingsLoader.load_env()
-server = AgentServer()
+server = AgentServer(shutdown_process_timeout=HospitalCallLimit.SHUTDOWN_S)
 
 
 @server.rtc_session(agent_name=DispatchName.current())

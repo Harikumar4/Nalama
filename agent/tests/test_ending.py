@@ -9,7 +9,7 @@ from livekit.agents.voice.events import CloseEvent, CloseReason
 
 from call import SilenceWatcher
 from config import Settings
-from hospital_call import DropWatcher, EndReason, HospitalCall, HospitalCallLimit
+from hospital_call import DropWatcher, EndReason, HospitalCall, HospitalCallLimit, ReviewSetting
 from tests.fakes import FakeStore, item
 
 
@@ -120,6 +120,8 @@ def watcher(going: bool | None, log: list[str]) -> tuple[DropWatcher, Silence]:
 @pytest.fixture(autouse=True)
 def short_wait(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(HospitalCallLimit, "DROP_WAIT_S", 0.05)
+    monkeypatch.delenv(ReviewSetting.ENV_URL, raising=False)
+    monkeypatch.delenv(ReviewSetting.ENV_SECRET, raising=False)
 
 
 @pytest.mark.parametrize(

@@ -19,6 +19,7 @@ from hospital_call.constants import EndReason, HospitalCallLimit, HospitalCallLi
 from hospital_call.drop import DropWatcher
 from hospital_call.error import CallStoreError
 from hospital_call.recorder import LineRecorder
+from hospital_call.review import ReviewRequest
 from hospital_call.store import CallStore
 from hospital_call.util import HospitalCallUtil
 
@@ -48,6 +49,7 @@ class HospitalCall:
         self.call_id = call_id
         self.store: CallStore | None = None
         self.recorder: LineRecorder | None = None
+        self.review: ReviewRequest | None = None
         self.reason: str | None = None
         self.last_question = ""
         self.session: AgentSession | None = None
@@ -82,6 +84,7 @@ class HospitalCall:
             default_language=language,
             hospital_name=details.get("hospital_name") or self.settings.hospital_name,
             patient_name=HospitalCallUtil.clean_name(details.get("patient_name") or ""),
+            hospital_call=True,
         )
         self.settings = settings
         session = SessionBuilder.build(settings)
@@ -273,8 +276,11 @@ class HospitalCall:
         """
         Description:
             Runs when the job shuts down: waits a few seconds for unsaved lines, records the end
-            reason and closes the database connection. A call whose reason is not known is
-            recorded as an error, never as finished.
+            reason, closes the database connection and asks the website to review the call. A
+            call whose reason is not known is recorded as an error, never as finished. The
+            review is asked for even when the end could not be recorded or the patient had
+            already ended the call, because the lines may be saved all the same, and the website
+            decides whether there is anything to read.
 
         Args:
             reason: why the job is shutting down, as LiveKit gives it.
@@ -289,3 +295,6 @@ class HospitalCall:
         except CallStoreError:
             logger.exception("[HospitalCall.finish] end not recorded | call=%s", self.call_id)
         await self.store.close()
+        review = self.review or ReviewRequest.from_env()
+        if review is not None:
+            await review.start(self.call_id)

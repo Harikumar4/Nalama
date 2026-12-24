@@ -26,6 +26,8 @@ class Settings:
         daily_call_limit: how many web calls she takes per day.
         patient_name: the cleaned name of the patient being called, only on a call from the
             patient's own page.
+        hospital_call: True only on a call from the patient's own page. The name can't tell,
+            because a name with nothing speakable in it is cleaned to an empty one.
     """
 
     agent_name: str
@@ -40,6 +42,7 @@ class Settings:
     deepgram_voice_tamil: str
     daily_call_limit: int
     patient_name: str | None = None
+    hospital_call: bool = False
 
 
 class SettingsLoader:

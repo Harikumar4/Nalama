@@ -14,6 +14,11 @@ class HospitalCallLimit:
         FLUSH_WAIT_S: how long the end of a call waits for unsaved lines.
         REQUEST_TIMEOUT_S: one request to the database.
         NAME_MAX: the longest patient name that is spoken and given to the model.
+        REVIEW_ATTEMPTS, REVIEW_ATTEMPT_S and REVIEW_RETRY_S: how often the review request is
+        tried, how long one try may take, and the wait before the second.
+        REVIEW_TIMEOUT_S: the whole review request, every try included.
+        SHUTDOWN_S: how long a job may take to shut down before it is killed. The default of 10
+        seconds is less than FLUSH_WAIT_S, REQUEST_TIMEOUT_S and REVIEW_TIMEOUT_S together.
     """
 
     MAX_CALL_S = 600
@@ -25,6 +30,11 @@ class HospitalCallLimit:
     FLUSH_WAIT_S = 4
     REQUEST_TIMEOUT_S = 8
     NAME_MAX = 40
+    REVIEW_ATTEMPTS = 2
+    REVIEW_ATTEMPT_S = 4.5
+    REVIEW_RETRY_S = 0.5
+    REVIEW_TIMEOUT_S = 10
+    SHUTDOWN_S = 30
 
 
 class EndReason:
@@ -55,6 +65,19 @@ class StoreSetting:
     SAVE_LINE = "agent_save_line"
     SAVE_TIMING = "agent_save_timing"
     END = "agent_end_call"
+
+
+class ReviewSetting:
+    """
+    Description:
+        Where the agent reads the website's address and the shared secret, and the request that
+        starts a call's review.
+    """
+
+    ENV_URL = "DASHBOARD_URL"
+    ENV_SECRET = "REVIEW_SECRET"
+    PATH = "/api/review"
+    CALL_ID_KEY = "callId"
 
 
 class CallMetadata:
