@@ -22,6 +22,7 @@ class FakeStore:
         self.timings: dict[int, dict[str, int]] = {}
         self.attempts = 0
         self.ended: list[str] = []
+        self.closed = False
 
     async def save_line(
         self, call_id: str, position: int, speaker: str, text: str, at: str
@@ -86,8 +87,9 @@ class FakeStore:
     async def close(self) -> None:
         """
         Description:
-            Nothing to close.
+            Notes that the connection was closed.
         """
+        self.closed = True
 
 
 def item(role: str, text: str, metrics: dict[str, float] | None = None) -> SimpleNamespace:

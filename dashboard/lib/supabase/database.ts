@@ -7,17 +7,23 @@ export type Database = {
           Tables: {
             "alerts": {
                   Row: {
-                    "call_id": string,"created_at": string,"hospital_id": string,"id": string,"level": string,"taken_at": string | null,"taken_by": string | null
+                    "call_id": string,"created_at": string,"hospital_id": string,"id": string,"level": string,"seen_at": string | null,"seen_by": string | null,"taken_at": string | null,"taken_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "call_id": string,"created_at"?: string,"hospital_id": string,"id"?: string,"level": string,"taken_at"?: string | null,"taken_by"?: string | null
+                    "call_id": string,"created_at"?: string,"hospital_id": string,"id"?: string,"level": string,"seen_at"?: string | null,"seen_by"?: string | null,"taken_at"?: string | null,"taken_by"?: string | null
                   }
                   Update: {
-                    "call_id"?: string,"created_at"?: string,"hospital_id"?: string,"id"?: string,"level"?: string,"taken_at"?: string | null,"taken_by"?: string | null
+                    "call_id"?: string,"created_at"?: string,"hospital_id"?: string,"id"?: string,"level"?: string,"seen_at"?: string | null,"seen_by"?: string | null,"taken_at"?: string | null,"taken_by"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "alerts_seen_by_same_hospital_fk"
+      columns: ["seen_by","hospital_id"]
+isOneToOne: false
+      referencedRelation: "staff"
+      referencedColumns: ["id","hospital_id"]
+    },{
       foreignKeyName: "alerts_call_same_hospital_fk"
       columns: ["call_id","hospital_id"]
 isOneToOne: false
@@ -65,14 +71,14 @@ isOneToOne: false
                   ]
                 },"call_symptoms": {
                   Row: {
-                    "call_id": string,"document_id": string | null,"hospital_id": string,"id": string,"level": string,"reason": string,"symptom": string,"turn_id": string
+                    "call_id": string,"document_id": string | null,"hospital_id": string,"id": string,"level": string,"position": number | null,"quote": string | null,"quote_english": string | null,"quote_found": boolean,"reason": string,"symptom": string,"turn_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "call_id": string,"document_id"?: string | null,"hospital_id": string,"id"?: string,"level": string,"reason": string,"symptom": string,"turn_id": string
+                    "call_id": string,"document_id"?: string | null,"hospital_id": string,"id"?: string,"level": string,"position"?: number | null,"quote"?: string | null,"quote_english"?: string | null,"quote_found"?: boolean,"reason": string,"symptom": string,"turn_id"?: string | null
                   }
                   Update: {
-                    "call_id"?: string,"document_id"?: string | null,"hospital_id"?: string,"id"?: string,"level"?: string,"reason"?: string,"symptom"?: string,"turn_id"?: string
+                    "call_id"?: string,"document_id"?: string | null,"hospital_id"?: string,"id"?: string,"level"?: string,"position"?: number | null,"quote"?: string | null,"quote_english"?: string | null,"quote_found"?: boolean,"reason"?: string,"symptom"?: string,"turn_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -103,17 +109,23 @@ isOneToOne: false
                   ]
                 },"calls": {
                   Row: {
-                    "answered_at": string | null,"asha_joined_at": string | null,"changed_at": string | null,"changed_by": string | null,"created_at": string,"created_by": string | null,"end_reason": string | null,"ended_at": string | null,"hospital_id": string,"id": string,"language": string | null,"level": string | null,"level_reason": string | null,"patient_id": string,"plan_status": string,"retry_of": string | null,"scheduled_at": string,"started_by": string | null,"status": string,"summary": string | null,"trigger": string
+                    "answered_at": string | null,"asha_joined_at": string | null,"asha_level": string | null,"changed_at": string | null,"changed_by": string | null,"created_at": string,"created_by": string | null,"end_reason": string | null,"ended_at": string | null,"hospital_id": string,"id": string,"language": string | null,"level": string | null,"level_reason": string | null,"patient_id": string,"plan_status": string,"retry_of": string | null,"review_attempts": number,"review_finished_at": string | null,"review_level": string | null,"review_model": string | null,"review_prompt": string | null,"review_started_at": string | null,"review_status": string,"said_goodbye": boolean | null,"scheduled_at": string,"staff_level": string | null,"staff_level_at": string | null,"staff_level_by": string | null,"started_by": string | null,"status": string,"summary": string | null,"trigger": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answered_at"?: string | null,"asha_joined_at"?: string | null,"changed_at"?: string | null,"changed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"end_reason"?: string | null,"ended_at"?: string | null,"hospital_id": string,"id"?: string,"language"?: string | null,"level"?: string | null,"level_reason"?: string | null,"patient_id": string,"plan_status"?: string,"retry_of"?: string | null,"scheduled_at": string,"started_by"?: string | null,"status"?: string,"summary"?: string | null,"trigger": string
+                    "answered_at"?: string | null,"asha_joined_at"?: string | null,"asha_level"?: string | null,"changed_at"?: string | null,"changed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"end_reason"?: string | null,"ended_at"?: string | null,"hospital_id": string,"id"?: string,"language"?: string | null,"level"?: string | null,"level_reason"?: string | null,"patient_id": string,"plan_status"?: string,"retry_of"?: string | null,"review_attempts"?: number,"review_finished_at"?: string | null,"review_level"?: string | null,"review_model"?: string | null,"review_prompt"?: string | null,"review_started_at"?: string | null,"review_status"?: string,"said_goodbye"?: boolean | null,"scheduled_at": string,"staff_level"?: string | null,"staff_level_at"?: string | null,"staff_level_by"?: string | null,"started_by"?: string | null,"status"?: string,"summary"?: string | null,"trigger": string
                   }
                   Update: {
-                    "answered_at"?: string | null,"asha_joined_at"?: string | null,"changed_at"?: string | null,"changed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"end_reason"?: string | null,"ended_at"?: string | null,"hospital_id"?: string,"id"?: string,"language"?: string | null,"level"?: string | null,"level_reason"?: string | null,"patient_id"?: string,"plan_status"?: string,"retry_of"?: string | null,"scheduled_at"?: string,"started_by"?: string | null,"status"?: string,"summary"?: string | null,"trigger"?: string
+                    "answered_at"?: string | null,"asha_joined_at"?: string | null,"asha_level"?: string | null,"changed_at"?: string | null,"changed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"end_reason"?: string | null,"ended_at"?: string | null,"hospital_id"?: string,"id"?: string,"language"?: string | null,"level"?: string | null,"level_reason"?: string | null,"patient_id"?: string,"plan_status"?: string,"retry_of"?: string | null,"review_attempts"?: number,"review_finished_at"?: string | null,"review_level"?: string | null,"review_model"?: string | null,"review_prompt"?: string | null,"review_started_at"?: string | null,"review_status"?: string,"said_goodbye"?: boolean | null,"scheduled_at"?: string,"staff_level"?: string | null,"staff_level_at"?: string | null,"staff_level_by"?: string | null,"started_by"?: string | null,"status"?: string,"summary"?: string | null,"trigger"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "calls_staff_level_by_same_hospital_fk"
+      columns: ["staff_level_by","hospital_id"]
+isOneToOne: false
+      referencedRelation: "staff"
+      referencedColumns: ["id","hospital_id"]
+    },{
       foreignKeyName: "calls_hospital_id_fkey"
       columns: ["hospital_id"]
 isOneToOne: false
@@ -257,17 +269,23 @@ isOneToOne: false
                   ]
                 },"instructions": {
                   Row: {
-                    "created_at": string,"hospital_id": string,"id": string,"patient_id": string,"removed_at": string | null,"scope": string,"text": string,"used_in_call_id": string | null,"written_by": string
+                    "created_at": string,"from_call_id": string | null,"hospital_id": string,"id": string,"patient_id": string,"quote": string | null,"removed_at": string | null,"scope": string,"text": string,"used_in_call_id": string | null,"written_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"hospital_id": string,"id"?: string,"patient_id": string,"removed_at"?: string | null,"scope": string,"text": string,"used_in_call_id"?: string | null,"written_by": string
+                    "created_at"?: string,"from_call_id"?: string | null,"hospital_id": string,"id"?: string,"patient_id": string,"quote"?: string | null,"removed_at"?: string | null,"scope": string,"text": string,"used_in_call_id"?: string | null,"written_by"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"hospital_id"?: string,"id"?: string,"patient_id"?: string,"removed_at"?: string | null,"scope"?: string,"text"?: string,"used_in_call_id"?: string | null,"written_by"?: string
+                    "created_at"?: string,"from_call_id"?: string | null,"hospital_id"?: string,"id"?: string,"patient_id"?: string,"quote"?: string | null,"removed_at"?: string | null,"scope"?: string,"text"?: string,"used_in_call_id"?: string | null,"written_by"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "instructions_from_call_same_hospital_fk"
+      columns: ["from_call_id","hospital_id"]
+isOneToOne: false
+      referencedRelation: "calls"
+      referencedColumns: ["id","hospital_id"]
+    },{
       foreignKeyName: "instructions_hospital_id_fkey"
       columns: ["hospital_id"]
 isOneToOne: false
@@ -383,6 +401,38 @@ isOneToOne: true
       referencedColumns: ["id","hospital_id"]
     }
                   ]
+                },"patient_questions": {
+                  Row: {
+                    "call_id": string,"hospital_id": string,"id": string,"position": number,"question": string,"quote": string | null,"turn_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "call_id": string,"hospital_id": string,"id"?: string,"position": number,"question": string,"quote"?: string | null,"turn_id"?: string | null
+                  }
+                  Update: {
+                    "call_id"?: string,"hospital_id"?: string,"id"?: string,"position"?: number,"question"?: string,"quote"?: string | null,"turn_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "patient_questions_call_same_hospital_fk"
+      columns: ["call_id","hospital_id"]
+isOneToOne: false
+      referencedRelation: "calls"
+      referencedColumns: ["id","hospital_id"]
+    },{
+      foreignKeyName: "patient_questions_hospital_id_fkey"
+      columns: ["hospital_id"]
+isOneToOne: false
+      referencedRelation: "hospitals"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "patient_questions_turn_same_hospital_fk"
+      columns: ["turn_id","hospital_id"]
+isOneToOne: false
+      referencedRelation: "transcript_turns"
+      referencedColumns: ["id","hospital_id"]
+    }
+                  ]
                 },"patients": {
                   Row: {
                     "age": number | null,"created_at": string,"discharge_date": string,"doctor_id": string | null,"doctor_role": string | null,"full_name": string,"gender": string | null,"hospital_id": string,"hospital_patient_no": string | null,"id": string,"language": string | null,"link_token": string,"medicines": string | null,"nurse_id": string | null,"nurse_role": string | null,"phone": string,"ring_channel": string,"surgery_date": string | null,"surgery_id": string,"surgery_kind": string | null,"updated_at": string
@@ -423,14 +473,14 @@ isOneToOne: false
                   ]
                 },"plan_questions": {
                   Row: {
-                    "asked_at": string | null,"call_id": string,"document_id": string | null,"hospital_id": string,"id": string,"instruction_id": string | null,"is_required": boolean,"page": number | null,"position": number,"question": string,"source": string
+                    "answered": boolean | null,"asked_at": string | null,"call_id": string,"document_id": string | null,"hospital_id": string,"id": string,"instruction_id": string | null,"is_required": boolean,"page": number | null,"position": number,"question": string,"source": string,"topic": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "asked_at"?: string | null,"call_id": string,"document_id"?: string | null,"hospital_id": string,"id"?: string,"instruction_id"?: string | null,"is_required"?: boolean,"page"?: number | null,"position": number,"question": string,"source": string
+                    "answered"?: boolean | null,"asked_at"?: string | null,"call_id": string,"document_id"?: string | null,"hospital_id": string,"id"?: string,"instruction_id"?: string | null,"is_required"?: boolean,"page"?: number | null,"position": number,"question": string,"source": string,"topic"?: string | null
                   }
                   Update: {
-                    "asked_at"?: string | null,"call_id"?: string,"document_id"?: string | null,"hospital_id"?: string,"id"?: string,"instruction_id"?: string | null,"is_required"?: boolean,"page"?: number | null,"position"?: number,"question"?: string,"source"?: string
+                    "answered"?: boolean | null,"asked_at"?: string | null,"call_id"?: string,"document_id"?: string | null,"hospital_id"?: string,"id"?: string,"instruction_id"?: string | null,"is_required"?: boolean,"page"?: number | null,"position"?: number,"question"?: string,"source"?: string,"topic"?: string | null
                   }
                   Relationships: [
                     {
@@ -574,6 +624,11 @@ isOneToOne: false
       agent_load_call: { Args: { p_call_id: string }; Returns: Json };
       agent_save_line: { Args: { p_call_id: string; p_position: number; p_speaker: string; p_text: string; p_said_at: string }; Returns: string };
       agent_save_timing: { Args: { p_call_id: string; p_position: number; p_end_of_speech_ms: number; p_stt_ms: number; p_llm_first_word_ms: number; p_tts_first_sound_ms: number; p_total_ms: number }; Returns: boolean };
+      claim_review: { Args: { p_call_id: string }; Returns: Json };
+      fail_review: { Args: { p_call_id: string; p_attempt: number }; Returns: boolean };
+      mark_call_seen: { Args: { p_call_id: string }; Returns: boolean };
+      save_review: { Args: { p_call_id: string; p_attempt: number; p_result: Json }; Returns: boolean };
+      set_call_level: { Args: { p_call_id: string; p_level: string }; Returns: boolean };
       rejoin_call: { Args: { p_token: string; p_call_id: string }; Returns: Json };
             "answer_call":
 { Args: { "p_call_id": string,"p_token": string }; Returns: Json },

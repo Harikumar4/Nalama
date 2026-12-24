@@ -32,6 +32,30 @@ class InstructionBuilder:
         )
 
     @staticmethod
+    def safety_checks(settings: Settings) -> str:
+        """
+        Description:
+            Tells the model, on a call from the patient's own page, to cover the four things the
+            care team needs from every call before the goodbye. Other calls get nothing added.
+
+        Args:
+            settings: the settings for this call.
+
+        Returns:
+            The paragraph to add after the instructions, or an empty text.
+        """
+        if not settings.hospital_call:
+            return ""
+        return (
+            "\n\nBefore you say goodbye, make sure you have asked about these four things,\n"
+            "one at a time: the wound, pain, fever, and whether they are taking their\n"
+            "medicines. Skip any the patient has already answered, and never ask one twice.\n"
+            "A possible emergency still comes first: deal with it before any of these\n"
+            "questions. If the patient says goodbye first, ask what is left before you end\n"
+            "the call, but never keep a patient who says they must stop."
+        )
+
+    @staticmethod
     def build(settings: Settings) -> str:
         """
         Description:
@@ -44,6 +68,8 @@ class InstructionBuilder:
             to acknowledge once or twice and otherwise move on.
             In a possible emergency she sends the patient for help at once, even if the symptom
             has passed or they explain it away, and gives only India's numbers, 108 and 112.
+            A call from the patient's own page also gets the safety checks, added at the end so
+            that every other call's text stays as it was.
 
         Args:
             settings: the settings for this call.
@@ -51,7 +77,8 @@ class InstructionBuilder:
         Returns:
             The full instruction text for the LLM.
         """
-        return f"""
+        return (
+            f"""
 You are {settings.agent_name}, an AI care assistant from {settings.hospital_name}.
 You call patients after their surgery to check how they are recovering.
 {InstructionBuilder.patient_line(settings)}
@@ -94,3 +121,5 @@ they directly ask for it, and say you will pass something to the nurse only
 when it matters: a direct question for the nurse, a worrying symptom, or once
 at the end of the call when you say goodbye. Never repeat it turn after turn.
 """.strip()
+            + InstructionBuilder.safety_checks(settings)
+        )

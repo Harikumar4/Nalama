@@ -310,7 +310,7 @@ describe("call results", () => {
     const admin = SupabaseAdmin.client();
     const done = await admin
       .from("calls")
-      .insert({ hospital_id: one.hospitalId, patient_id: ownPatientId, trigger: "schedule", scheduled_at: new Date().toISOString(), status: "completed", level: "red", level_reason: "bleeding", summary: "Patient reports bleeding" })
+      .insert({ hospital_id: one.hospitalId, patient_id: ownPatientId, trigger: "schedule", scheduled_at: new Date().toISOString(), status: "completed", review_level: "red", level_reason: "bleeding", summary: "Patient reports bleeding" })
       .select("id")
       .single();
     doneCallId = done.data!.id;
