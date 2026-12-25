@@ -19,6 +19,13 @@ export class PatientFormat {
     });
   }
 
+  static waited(since: string, now: Date): string {
+    const minutes = Math.max(0, Math.floor((now.getTime() - new Date(since).getTime()) / 60000));
+    if (minutes < 60) return `${minutes} min`;
+    if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} h`;
+    return `${Math.floor(minutes / 1440)} d`;
+  }
+
   static language(language: Language | null): string {
     return language ? AuthConstant.LANGUAGE_LABEL[language] : "Hospital default";
   }

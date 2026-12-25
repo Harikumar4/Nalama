@@ -12,14 +12,14 @@ export class InstructionService {
   static async forPatient(db: Db, patientId: string): Promise<PatientInstructions> {
     const { data, error } = await db
       .from("instructions")
-      .select("id, scope, text, created_at, used_in_call_id, writer:staff!instructions_written_by_same_hospital_fk(full_name)")
+      .select("id, scope, text, created_at, used_in_call_id, from_call_id, quote, writer:staff!instructions_written_by_same_hospital_fk(full_name)")
       .eq("patient_id", patientId)
       .is("removed_at", null)
       .order("created_at");
     SupabaseUtil.check(error);
     const result: PatientInstructions = { nextCall: [], everyCall: [], used: [] };
     for (const row of data ?? []) {
-      const item: InstructionItem = { id: row.id, text: row.text, createdAt: row.created_at, writerName: row.writer?.full_name ?? null, usedInCallId: row.used_in_call_id };
+      const item: InstructionItem = { id: row.id, text: row.text, createdAt: row.created_at, writerName: row.writer?.full_name ?? null, usedInCallId: row.used_in_call_id, fromCall: row.from_call_id !== null, quote: row.quote };
       if (row.scope === "every_call") result.everyCall.push(item);
       else if (row.used_in_call_id) result.used.push(item);
       else result.nextCall.push(item);

@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { ResultTag } from "@/components/result/ResultTag";
 import { PatientFormat } from "@/lib/patient/format";
 import type { PatientListItem } from "@/lib/patient/type";
 import { UiConstant } from "@/lib/ui/constant";
 
-export function PatientRow({ patient, canEdit }: { patient: PatientListItem; canEdit: boolean }) {
+export function PatientRow({ patient, canEdit, now }: { patient: PatientListItem; canEdit: boolean; now: Date }) {
   const missing = !patient.doctorName || !patient.nurseName;
   return (
     <li className="grid gap-x-4 gap-y-1 rounded-2xl border border-line bg-white/60 px-4 py-3 text-sm lg:grid-cols-[1.4fr_1.2fr_0.9fr_1fr_1fr_0.8fr_1.1fr_auto] lg:items-center lg:rounded-none lg:border-0 lg:border-b lg:bg-transparent lg:px-3 lg:py-2.5">
@@ -12,6 +13,12 @@ export function PatientRow({ patient, canEdit }: { patient: PatientListItem; can
           {patient.fullName}
         </Link>
         <p className="text-xs text-ink-soft">{patient.phone}</p>
+        {patient.result && (
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <ResultTag label={patient.result} />
+            {patient.unseenSince && <span className="text-xs font-semibold text-alarm">Not seen yet, {PatientFormat.waited(patient.unseenSince, now)}</span>}
+          </p>
+        )}
       </div>
       <p>{patient.surgeryName}</p>
       <p>

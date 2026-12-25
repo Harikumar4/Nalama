@@ -25,3 +25,10 @@ export class ImportChoiceError extends Error {
     this.name = "ImportChoiceError";
   }
 }
+
+export class PatientListError extends Error {
+  constructor() {
+    super("The patient list could not be read.");
+    this.name = "PatientListError";
+  }
+}

@@ -14,9 +14,16 @@ export function InstructionItem({ item, patientId, canRemove }: { item: Item; pa
     <li className="rounded-xl border border-line bg-white/60 px-3 py-2 text-sm">
       <p className="text-ink">{item.text}</p>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-ink-soft">
-          {item.writerName ?? "A former staff member"}, {PatientFormat.callTime(item.createdAt)}
-        </p>
+        {item.fromCall ? (
+          <p className="text-xs text-ink-soft">
+            <span className="mr-1.5 rounded-full border border-line bg-white/70 px-2 py-0.5 font-semibold">from last call</span>
+            {item.quote ? <q lang="und">{item.quote}</q> : PatientFormat.callTime(item.createdAt)}
+          </p>
+        ) : (
+          <p className="text-xs text-ink-soft">
+            {item.writerName ?? "A former staff member"}, {PatientFormat.callTime(item.createdAt)}
+          </p>
+        )}
         {canRemove && (
           <form action={run}>
             <SubmitButton pendingLabel="Removing…" quiet className="!px-3 !py-1 !text-[11px]">

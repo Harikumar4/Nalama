@@ -1,8 +1,9 @@
 import { PatientConstant } from "@/lib/patient/constant";
 import { PatientNotFoundError } from "@/lib/patient/error";
-import type { PatientDetail, PatientPage, PatientRecord, StaffOption } from "@/lib/patient/type";
+import type { PatientDetail, PatientListItem, PatientPage, PatientRecord, StaffOption } from "@/lib/patient/type";
 import { PatientUtil } from "@/lib/patient/util";
 import { PatientWriter, type SaveInput } from "@/lib/patient/writer";
+import { ResultLabelRule } from "@/lib/result/label";
 import type { Db, Row } from "@/lib/supabase/type";
 import { SupabaseUtil } from "@/lib/supabase/util";
 
@@ -10,31 +11,37 @@ export class PatientService {
   static async list(db: Db, search: string, page: number, now = new Date()): Promise<PatientPage> {
     const size = PatientConstant.PAGE_ROWS;
     const wanted = Math.max(1, Math.floor(page) || 1);
-    let query = db
-      .from("patients")
-      .select(
-        "id, full_name, phone, discharge_date, language, doctor_id, nurse_id, surgery:care_topics!patients_surgery_same_hospital_fk(name), doctor:staff!patients_doctor_same_hospital_fk(full_name), nurse:staff!patients_nurse_same_hospital_fk(full_name)",
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range((wanted - 1) * size, wanted * size - 1);
-    const filter = PatientUtil.searchFilter(search.trim().slice(0, PatientConstant.SEARCH_MAX));
-    if (filter) query = query.or(filter);
-    const { data, error, count } = await query;
-    SupabaseUtil.check(error);
-    const rows = data ?? [];
-    const next = await PatientService.nextCalls(
-      db,
-      rows.map((row) => row.id),
-      now,
-    );
-    const total = count ?? rows.length;
+    const term = search.trim().slice(0, PatientConstant.SEARCH_MAX).trim();
+    const listed = await db.rpc("patient_list", { p_search: term, p_page: wanted, p_size: size });
+    SupabaseUtil.check(listed.error);
+    const { total, items } = PatientUtil.listed(listed.data);
+    const ids = items.map((item) => item.patient_id);
+    const [rows, next] = await Promise.all([PatientService.listRows(db, ids), PatientService.nextCalls(db, ids, now)]);
     return {
       total,
       page: wanted,
       pages: Math.max(1, Math.ceil(total / size)),
-      items: rows.map((row) => ({
+      items: items.flatMap((item) => {
+        const row = rows.get(item.patient_id);
+        if (!row) return [];
+        const result = item.call ? ResultLabelRule.label(PatientUtil.resultFacts(item.call), now) : null;
+        return [{ ...row, nextCall: next.get(row.id) ?? null, result, unseenSince: result?.kind === "red" && item.call?.unseen ? item.call.ended_at : null }];
+      }),
+    };
+  }
+
+  static async listRows(db: Db, ids: string[]): Promise<Map<string, Omit<PatientListItem, "nextCall" | "result" | "unseenSince">>> {
+    const found = new Map<string, Omit<PatientListItem, "nextCall" | "result" | "unseenSince">>();
+    if (ids.length === 0) return found;
+    const { data, error } = await db
+      .from("patients")
+      .select(
+        "id, full_name, phone, discharge_date, language, doctor_id, nurse_id, surgery:care_topics!patients_surgery_same_hospital_fk(name), doctor:staff!patients_doctor_same_hospital_fk(full_name), nurse:staff!patients_nurse_same_hospital_fk(full_name)",
+      )
+      .in("id", ids);
+    SupabaseUtil.check(error);
+    for (const row of data ?? []) {
+      found.set(row.id, {
         id: row.id,
         fullName: row.full_name,
         phone: row.phone,
@@ -45,9 +52,9 @@ export class PatientService {
         doctorId: row.doctor_id,
         nurseId: row.nurse_id,
         language: PatientUtil.isLanguage(row.language) ? row.language : null,
-        nextCall: next.get(row.id) ?? null,
-      })),
-    };
+      });
+    }
+    return found;
   }
 
   static async nextCalls(db: Db, ids: string[], now: Date): Promise<Map<string, string>> {

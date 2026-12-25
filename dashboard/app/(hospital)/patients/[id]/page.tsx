@@ -27,6 +27,8 @@ import { TopicService } from "@/lib/topic/topic";
 import { CallService } from "@/lib/schedule/call";
 import { UiConstant } from "@/lib/ui/constant";
 
+export const maxDuration = 300;
+
 async function PatientContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { staff, db } = await Session.page();
@@ -38,8 +40,9 @@ async function PatientContent({ params }: { params: Promise<{ id: string }> }) {
   });
   if (!detail) return missing;
   const hospital = await HospitalService.get(db);
-  const [calls, notes] = await Promise.all([CallService.forPatient(db, id, new Date()), InstructionService.forPatient(db, id)]);
   const canEdit = PatientAccess.canEdit(staff, detail.patient);
+  const own = staff.id === detail.patient.doctor_id || staff.id === detail.patient.nurse_id;
+  const [calls, notes] = await Promise.all([CallService.forPatient(db, id, new Date(), canEdit), InstructionService.forPatient(db, id)]);
   const [topics, chosen, hospitalFiles, ownFiles] = await Promise.all([
     TopicService.list(db),
     PatientService.conditionIds(db, id),
@@ -90,7 +93,7 @@ async function PatientContent({ params }: { params: Promise<{ id: string }> }) {
         <InstructionBox scope="every_call" items={notes.everyCall} patientId={id} canEdit={canEdit} />
       </div>
       <InstructionUsed items={notes.used} patientId={id} />
-      <CallHistory history={calls.history} visible={canEdit} />
+      <CallHistory history={calls.history} visible={canEdit} patientId={id} own={own} />
     </div>
   );
 }

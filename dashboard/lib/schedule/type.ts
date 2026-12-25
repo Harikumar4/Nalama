@@ -1,3 +1,5 @@
+import type { CallResult } from "@/lib/result/type";
+
 export type CallItem = {
   id: string;
   scheduledAt: string;
@@ -27,6 +29,7 @@ export type HistoryItem = {
   hasStarter: boolean;
   lines: TranscriptLine[];
   timings: ReplyTiming[];
+  result: CallResult | null;
 };
 
 export type PatientCalls = { upcoming: CallItem[]; notMade: CallItem[]; history: HistoryItem[] };
