@@ -622,6 +622,7 @@ isOneToOne: false
       agent_call_state: { Args: { p_call_id: string }; Returns: boolean };
       agent_end_call: { Args: { p_call_id: string; p_reason: string }; Returns: boolean };
       agent_load_call: { Args: { p_call_id: string }; Returns: Json };
+      agent_save_problems: { Args: { p_call_id: string; p_position: number; p_problems: Json }; Returns: boolean };
       agent_save_line: { Args: { p_call_id: string; p_position: number; p_speaker: string; p_text: string; p_said_at: string }; Returns: string };
       agent_save_timing: { Args: { p_call_id: string; p_position: number; p_end_of_speech_ms: number; p_stt_ms: number; p_llm_first_word_ms: number; p_tts_first_sound_ms: number; p_total_ms: number }; Returns: boolean };
       claim_review: { Args: { p_call_id: string }; Returns: Json };

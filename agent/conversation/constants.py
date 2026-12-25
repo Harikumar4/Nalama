@@ -97,3 +97,27 @@ class LanguageStyle:
         ),
         LanguageConstant.ENGLISH: "Speak simple, friendly Indian English.",
     }
+
+
+class HospitalInstruction:
+    """
+    Description:
+        What only a call from the patient's own page adds to Asha's instructions.
+
+        FOLLOW_UP: keeps her from staying on one problem, and from promising a call back that
+        nothing will make.
+        WRAP_UP: added late in the call, so it ends with a goodbye before the hard stop.
+        END_CALL: what the end call tool tells the model, the same words LiveKit's tool uses.
+    """
+
+    FOLLOW_UP = (
+        "\n\nAsk at most two follow-up questions about any one problem, then move on.\n"
+        "If a problem worries you but is not an emergency, say once that you will share it\n"
+        "with the nurse, and that they should contact the hospital if it gets worse. Never\n"
+        "promise that anyone will call them, and never promise a time."
+    )
+    WRAP_UP = (
+        "\n\nThe call is almost out of time. Ask no more follow-up questions. Ask only what is\n"
+        "left of the four things, then say a short, warm goodbye and end the call."
+    )
+    END_CALL = "say goodbye to the user"

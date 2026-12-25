@@ -3,6 +3,7 @@ import logging
 from dataclasses import replace
 from typing import Any
 
+from livekit import rtc
 from livekit.agents import AgentSession, ConversationItemAddedEvent, JobContext, room_io
 from livekit.agents.voice.events import CloseEvent, CloseReason
 
@@ -15,10 +16,19 @@ from call import (
 )
 from config import Settings
 from conversation import ConversationLine, NalamaAgent
-from hospital_call.constants import EndReason, HospitalCallLimit, HospitalCallLine
+from hospital_call.constants import (
+    CallMetadata,
+    EndReason,
+    HospitalCallLimit,
+    HospitalCallLine,
+)
 from hospital_call.drop import DropWatcher
 from hospital_call.error import CallStoreError
+from hospital_call.flag import LiveFlag
+from hospital_call.hospital_agent import HospitalAgent
+from hospital_call.level import LevelChecker
 from hospital_call.recorder import LineRecorder
+from hospital_call.red_ending import RedEnding
 from hospital_call.review import ReviewRequest
 from hospital_call.store import CallStore
 from hospital_call.util import HospitalCallUtil
@@ -30,8 +40,11 @@ class HospitalCall:
     """
     Description:
         One call started from the patient's own page. It loads the call from the database, greets
-        the patient by name, saves every line as it is said, handles a dropped connection, caps the
-        call at 10 minutes and records why it ended. The first reason recorded is the one kept.
+        the patient by name, saves every line as it is said, checks every patient line for
+        problems, handles a dropped connection, caps the call at 8 minutes and records why it
+        ended. The first reason recorded is the one kept. A call that ends with the fixed
+        emergency lines is recorded as finished, because Asha said her closing and hung up, and
+        the red level saved with the problem says why.
     """
 
     def __init__(self, ctx: JobContext, settings: Settings, call_id: str) -> None:
@@ -55,6 +68,12 @@ class HospitalCall:
         self.session: AgentSession | None = None
         self.silence: SilenceWatcher | None = None
         self.drop: DropWatcher | None = None
+        self.cap: CallCap | None = None
+        self.flag: LiveFlag | None = None
+        self.checker: LevelChecker | None = None
+        self.agent: HospitalAgent | None = None
+        self.red_ending: RedEnding | None = None
+        self.patient_identity = ""
 
     def end_as(self, reason: str) -> None:
         """
@@ -93,17 +112,33 @@ class HospitalCall:
         assert self.store is not None
         self.recorder = LineRecorder(self.call_id, self.store, int(details.get("lines") or 0) + 1)
         self.recorder.start()
+        self.flag = LiveFlag(
+            self.call_id,
+            self.store,
+            self.checker or LevelChecker.from_env(),
+            self.recorder,
+            self.on_red,
+        )
+        self.recorder.listener = self.flag.on_line
+        self.red_ending = RedEnding(session, self.ctx, language, on_end=self.on_red_end)
+        self.agent = HospitalAgent(settings, self.flag, self.on_red_answer)
+        self.patient_identity = patient.identity
         session.on("conversation_item_added", self.recorder.on_item)
         session.on("conversation_item_added", self.remember_question)
         lifetime = CallLifetime(session, self.ctx)
-        self.silence = SilenceWatcher(session, self.ctx, language, on_end=self.on_silent)
+        self.silence = SilenceWatcher(
+            session, self.ctx, language, on_end=self.on_silent, before_end=self.flag.hold
+        )
         self.silence.attach()
         lifetime.watch(self.silence)
+        lifetime.watch(self.flag)
+        lifetime.watch(self.red_ending)
+        lifetime.watch(self.agent)
         session.on("close", self.on_close)
         lifetime.attach()
         self.ctx.add_shutdown_callback(self.finish)
         await session.start(
-            agent=NalamaAgent(settings),
+            agent=self.agent,
             room=self.ctx.room,
             record=False,
             room_options=room_io.RoomOptions(
@@ -120,13 +155,17 @@ class HospitalCall:
         )
         self.drop.attach()
         lifetime.watch(self.drop)
+        self.ctx.room.on("participant_disconnected", self.on_patient_left)
+        self.agent.start_wrap_up()
         cap = CallCap(
             session,
             self.ctx,
             language,
             max_s=HospitalCallLimit.MAX_CALL_S,
             on_end=self.on_time_limit,
+            before_end=self.flag.hold,
         )
+        self.cap = cap
         cap.start()
         lifetime.watch(cap)
         opening = ConversationLine.HOSPITAL_OPENING[language].format(
@@ -228,9 +267,65 @@ class HospitalCall:
     def on_time_limit(self) -> None:
         """
         Description:
-            Notes that the call is ending at the 10-minute cap.
+            Notes that the call is ending at the 8-minute cap.
         """
         self.end_as(EndReason.TIME_LIMIT)
+
+    def on_red(self) -> None:
+        """
+        Description:
+            Starts the fixed ending the moment a red problem is found. The silence check, the
+            time cap and the wrap-up clock are stopped first, so none of them talks over it or
+            hangs up in the middle of it.
+        """
+        if self.silence is not None:
+            self.silence.pause()
+        if self.cap is not None:
+            self.cap.cancel()
+        if self.agent is not None:
+            self.agent.cancel()
+        if self.red_ending is not None:
+            self.red_ending.start()
+
+    def on_red_answer(self, text: str) -> None:
+        """
+        Description:
+            Saves what the patient says during the fixed ending, which LiveKit leaves out of the
+            conversation because no reply is made, and lets the ending move on.
+
+        Args:
+            text: what the patient said.
+        """
+        if self.recorder is not None:
+            self.recorder.add(CallMetadata.SPEAKER_PATIENT, text)
+        if self.red_ending is not None:
+            self.red_ending.on_answer()
+
+    def on_red_end(self) -> None:
+        """
+        Description:
+            Notes that Asha said the fixed closing and is hanging up.
+        """
+        self.end_as(EndReason.FINISHED)
+
+    def on_patient_left(self, participant: rtc.RemoteParticipant) -> None:
+        """
+        Description:
+            Stops the fixed ending when the patient leaves in the middle of it, so that the call
+            ends the way any call does when the patient hangs up or drops.
+
+        Args:
+            participant: the participant who left.
+        """
+        ending = self.red_ending
+        if participant.identity != self.patient_identity or ending is None or not ending.active:
+            return
+        ending.cancel()
+        if self.session is not None:
+            try:
+                self.session.interrupt(force=True)
+            except RuntimeError:
+                logger.exception("[HospitalCall.on_patient_left] session closed first")
 
     def on_close(self, event: CloseEvent) -> None:
         """
@@ -252,9 +347,15 @@ class HospitalCall:
         """
         Description:
             Welcomes the patient back after a dropped connection: a fixed apology, then the last
-            question again.
+            question again. A patient who dropped during the fixed emergency ending hears that
+            ending again from the top, and nothing else.
         """
         assert self.session is not None
+        if self.red_ending is not None and self.red_ending.active:
+            if self.silence is not None:
+                self.silence.pause()
+            self.red_ending.start()
+            return
         question = self.last_question
         await self.session.say(HospitalCallLine.CUT_OFF[self.settings.default_language])
         if question:
@@ -275,12 +376,12 @@ class HospitalCall:
     async def finish(self, reason: str) -> None:
         """
         Description:
-            Runs when the job shuts down: waits a few seconds for unsaved lines, records the end
-            reason, closes the database connection and asks the website to review the call. A
-            call whose reason is not known is recorded as an error, never as finished. The
-            review is asked for even when the end could not be recorded or the patient had
-            already ended the call, because the lines may be saved all the same, and the website
-            decides whether there is anything to read.
+            Runs when the job shuts down: waits a few seconds for unsaved lines and for problems
+            being saved, records the end reason, closes the database connection and asks the
+            website to review the call. A call whose reason is not known is recorded as an
+            error, never as finished. The review is asked for even when the end could not be
+            recorded or the patient had already ended the call, because the lines may be saved
+            all the same, and the website decides whether there is anything to read.
 
         Args:
             reason: why the job is shutting down, as LiveKit gives it.
@@ -288,6 +389,8 @@ class HospitalCall:
         logger.info("[HospitalCall.finish] shutting down | call=%s why=%s", self.call_id, reason)
         if self.recorder is not None:
             await self.recorder.flush()
+        if self.flag is not None:
+            await self.flag.flush()
         if self.store is None:
             return
         try:

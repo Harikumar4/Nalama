@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from livekit.agents import ConversationItemAddedEvent
@@ -60,6 +61,9 @@ class LineRecorder:
         self.queue: asyncio.Queue[SavedLine] = asyncio.Queue()
         self.patient_metrics: MetricsReport | None = None
         self.worker: asyncio.Task[None] | None = None
+        self.listener: Callable[[SavedLine], None] | None = None
+        self.settled = first_position - 1
+        self.waiting: dict[int, asyncio.Event] = {}
 
     def start(self) -> None:
         """
@@ -96,17 +100,43 @@ class LineRecorder:
     def add(self, speaker: str, text: str, timing: dict[str, int] | None = None) -> None:
         """
         Description:
-            Queues one line with the next position.
+            Queues one line with the next position, and tells the listener, if there is one.
 
         Args:
             speaker: asha or patient.
             text: what was said.
             timing: the reply's timings, for one of Asha's replies.
         """
-        self.queue.put_nowait(
-            SavedLine(self.position, speaker, text, HospitalCallUtil.now(), timing)
-        )
+        line = SavedLine(self.position, speaker, text, HospitalCallUtil.now(), timing)
+        self.queue.put_nowait(line)
         self.position += 1
+        if self.listener is not None:
+            self.listener(line)
+
+    def settle(self, position: int) -> None:
+        """
+        Description:
+            Notes that every line up to a position has been saved or given up, and wakes
+            whoever waits for one of them.
+
+        Args:
+            position: the last line dealt with.
+        """
+        self.settled = max(self.settled, position)
+        for waited in [waited for waited in self.waiting if waited <= self.settled]:
+            self.waiting.pop(waited).set()
+
+    async def saved(self, position: int) -> None:
+        """
+        Description:
+            Waits until a line has been saved, or given up, so that what belongs to the line
+            can be saved after it.
+
+        Args:
+            position: the line's position.
+        """
+        if position > self.settled:
+            await self.waiting.setdefault(position, asyncio.Event()).wait()
 
     async def run(self) -> None:
         """
@@ -119,6 +149,7 @@ class LineRecorder:
                 await self.save(line)
             finally:
                 self.queue.task_done()
+                self.settle(line.position)
 
     async def save(self, line: SavedLine) -> None:
         """
@@ -155,7 +186,8 @@ class LineRecorder:
     async def flush(self) -> None:
         """
         Description:
-            Waits up to FLUSH_WAIT_S for queued lines to be saved, then stops the task.
+            Waits up to FLUSH_WAIT_S for queued lines to be saved, then stops the task and
+            lets go of anything waiting for a line.
         """
         try:
             await asyncio.wait_for(self.queue.join(), HospitalCallLimit.FLUSH_WAIT_S)
@@ -163,3 +195,4 @@ class LineRecorder:
             logger.warning("[LineRecorder.flush] lines left unsaved | call=%s", self.call_id)
         if self.worker is not None:
             self.worker.cancel()
+        self.settle(self.position)

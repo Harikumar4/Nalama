@@ -1,5 +1,5 @@
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 
 from livekit.agents import (
     AgentSession,
@@ -29,6 +29,7 @@ class SilenceWatcher:
         ctx: JobContext,
         language: str,
         on_end: Callable[[], None] | None = None,
+        before_end: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         """
         Description:
@@ -39,7 +40,9 @@ class SilenceWatcher:
             ctx: the LiveKit job for this call, used to hang up.
             language: the call language, which picks the fixed lines.
             on_end: called just before hanging up on a silent patient, if given.
+            before_end: awaited after the goodbye and before anything else, if given.
         """
+        self.before_end = before_end
         self.on_end = on_end
         self.paused = False
         self.session = session
@@ -122,6 +125,8 @@ class SilenceWatcher:
         await self.session.say(ConversationLine.STILL_THERE[self.language])
         await asyncio.sleep(CallTiming.SILENCE_BEFORE_CHECK_S)
         await self.session.say(ConversationLine.SILENT_GOODBYE[self.language])
+        if self.before_end is not None:
+            await self.before_end()
         if self.on_end is not None:
             self.on_end()
         await self.ctx.delete_room()
