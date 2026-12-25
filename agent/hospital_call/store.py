@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 class CallStore:
     """
     Description:
-        The agent's way to the database: four functions only, called over HTTP with the server
+        The agent's way to the database: a few functions only, called over HTTP with the server
         key. The agent never reads or writes a table directly.
     """
 
@@ -170,6 +170,33 @@ class CallStore:
             p_tts_first_sound_ms=parts["tts_first_sound"],
             p_total_ms=parts["total"],
         )
+
+    async def save_problems(
+        self, call_id: str, position: int, problems: list[dict[str, str | None]]
+    ) -> bool:
+        """
+        Description:
+            Saves the problems found in one patient line while the call is going on. The same
+            line twice changes nothing.
+
+        Args:
+            call_id: the call's id.
+            position: the patient line's place in the call.
+            problems: each with symptom, level, reason and quote_english.
+
+        Returns:
+            True when they were saved, False when the review has already saved its result.
+
+        Raises:
+            CallStoreError: the database could not be reached, or the line is not saved yet.
+        """
+        reply = await self.call(
+            StoreSetting.SAVE_PROBLEMS,
+            p_call_id=call_id,
+            p_position=position,
+            p_problems=problems,
+        )
+        return reply is True
 
     async def end(self, call_id: str, reason: str) -> None:
         """

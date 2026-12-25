@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 
 from livekit.agents import AgentSession, JobContext
 
@@ -74,6 +74,7 @@ class CallCap:
         language: str,
         max_s: int = CallLimit.MAX_CALL_S,
         on_end: Callable[[], None] | None = None,
+        before_end: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         """
         Description:
@@ -85,8 +86,10 @@ class CallCap:
             language: the call language, which picks the goodbye line.
             max_s: how long the call may last, in seconds.
             on_end: called just before hanging up at the cap, if given.
+            before_end: awaited after the goodbye and before anything else, if given.
         """
         self.max_s = max_s
+        self.before_end = before_end
         self.on_end = on_end
         self.session = session
         self.ctx = ctx
@@ -119,6 +122,8 @@ class CallCap:
         await self.session.say(
             ConversationLine.TIME_UP_GOODBYE[self.language], allow_interruptions=False
         )
+        if self.before_end is not None:
+            await self.before_end()
         await WebCallUtil.publish(self.ctx.room, WebEvent.TIME_UP)
         if self.on_end is not None:
             self.on_end()

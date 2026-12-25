@@ -1,5 +1,5 @@
 from config import Settings
-from conversation.constants import LanguageStyle
+from conversation.constants import HospitalInstruction, LanguageStyle
 
 
 class InstructionBuilder:
@@ -36,7 +36,9 @@ class InstructionBuilder:
         """
         Description:
             Tells the model, on a call from the patient's own page, to cover the four things the
-            care team needs from every call before the goodbye. Other calls get nothing added.
+            care team needs from every call before the goodbye, to ask at most two follow-up
+            questions about one problem, and never to promise a call. Other calls get nothing
+            added.
 
         Args:
             settings: the settings for this call.
@@ -53,7 +55,7 @@ class InstructionBuilder:
             "A possible emergency still comes first: deal with it before any of these\n"
             "questions. If the patient says goodbye first, ask what is left before you end\n"
             "the call, but never keep a patient who says they must stop."
-        )
+        ) + HospitalInstruction.FOLLOW_UP
 
     @staticmethod
     def build(settings: Settings) -> str:
