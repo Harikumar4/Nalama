@@ -38,7 +38,7 @@ export function DocumentTopics({ topics }: { topics: TopicFiles[] }) {
                   <Notice kind="note">{topic.files.length === 1 ? "1 file" : `${topic.files.length} files`}</Notice>
                   <ul className="space-y-2">
                     {topic.files.map((file) => (
-                      <DocumentRow key={file.id} file={file} patientId={null} canRemove />
+                      <DocumentRow key={file.id} file={file} patientId={null} canRemove guide={file.guide} />
                     ))}
                   </ul>
                 </div>
