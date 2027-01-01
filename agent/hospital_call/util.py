@@ -56,6 +56,36 @@ class HospitalCallUtil:
         return words[: HospitalCallLimit.NAME_MAX].strip()
 
     @staticmethod
+    def questions(value: object) -> tuple[tuple[str, str], ...]:
+        """
+        Description:
+            Reads the call's list of questions as the database sends it. Each text is put on one
+            line, loses its double quotation marks and is cut to QUESTION_MAX, so it stays
+            inside the quotation marks the instructions put around it. A list that is missing
+            or not in the expected shape gives no questions, and the call then runs on the four
+            safety questions as before.
+
+        Args:
+            value: what the database sent under questions, possibly nothing.
+
+        Returns:
+            Each question's text and source, in asking order.
+        """
+        if not isinstance(value, list):
+            return ()
+        rows: list[tuple[str, str]] = []
+        for item in value:
+            if not isinstance(item, dict):
+                return ()
+            text, source = item.get("question"), item.get("source")
+            if not isinstance(text, str) or not isinstance(source, str):
+                return ()
+            clean = " ".join(text.replace('"', "'").split())[: HospitalCallLimit.QUESTION_MAX]
+            if clean:
+                rows.append((clean.strip(), source))
+        return tuple(rows[: HospitalCallLimit.QUESTIONS_MAX])
+
+    @staticmethod
     def language_code(language: str | None) -> str:
         """
         Description:

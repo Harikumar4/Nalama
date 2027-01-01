@@ -1,9 +1,9 @@
 import { ReviewConstant } from "@/lib/review/constant";
 import { QuoteChecker } from "@/lib/review/quote";
-import type { ReviewAnswer, ReviewLevel, ReviewLine, ReviewProblem, ReviewQuestion, ReviewResult } from "@/lib/review/type";
+import type { ReviewAnswer, ReviewLevel, ReviewLine, ReviewPlanned, ReviewProblem, ReviewQuestion, ReviewResult } from "@/lib/review/type";
 
 export class ReviewResultBuilder {
-  static build(answer: ReviewAnswer, lines: ReviewLine[]): ReviewResult {
+  static build(answer: ReviewAnswer, lines: ReviewLine[], planned: ReviewPlanned[] = []): ReviewResult {
     const limit = ReviewConstant.LIMIT;
     const problems = answer.problems.slice(0, limit.problems).map((problem, index): ReviewProblem => {
       const line = QuoteChecker.find(problem.quote, problem.line, lines);
@@ -35,6 +35,7 @@ export class ReviewResultBuilder {
       problems,
       safety: ReviewConstant.TOPICS.map((topic) => ({ topic, answered: answer.safety[topic] })),
       patient_questions: questions,
+      ...(planned.length > 0 ? { planned: planned.map((item) => ({ position: item.position, answered: answer.planned.some((row) => row.position === item.position && row.answered) })) } : {}),
     };
   }
 

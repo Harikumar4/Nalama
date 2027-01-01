@@ -26,6 +26,8 @@ class Settings:
         daily_call_limit: how many web calls she takes per day.
         patient_name: the cleaned name of the patient being called, only on a call from the
             patient's own page.
+        questions: what to ask on this call, in order, each as its text and where it came
+            from. Empty when the call has no list, and she then asks the four safety things.
         hospital_call: True only on a call from the patient's own page. The name can't tell,
             because a name with nothing speakable in it is cleaned to an empty one.
     """
@@ -43,6 +45,7 @@ class Settings:
     daily_call_limit: int
     patient_name: str | None = None
     hospital_call: bool = False
+    questions: tuple[tuple[str, str], ...] = ()
 
 
 class SettingsLoader:

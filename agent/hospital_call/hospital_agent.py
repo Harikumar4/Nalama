@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 
 from livekit.agents import RunContext, StopResponse, function_tool, llm
 from livekit.agents.beta.tools.end_call import END_CALL_DESCRIPTION
@@ -8,7 +9,7 @@ from livekit.agents.llm import ToolFlag
 from livekit.agents.voice.speech_handle import SpeechHandle
 
 from config import Settings
-from conversation import HospitalInstruction, NalamaAgent
+from conversation import HospitalInstruction, InstructionBuilder, NalamaAgent
 from hospital_call.constants import HospitalCallLimit
 from hospital_call.flag import LiveFlag
 
@@ -40,6 +41,7 @@ class HospitalAgent(NalamaAgent):
         self.flag = flag
         self.on_answer = on_answer
         self.wrap_up_task: asyncio.Task[None] | None = None
+        self.call_settings = settings
         super().__init__(
             settings,
             tools=[
@@ -55,23 +57,40 @@ class HospitalAgent(NalamaAgent):
     async def end_call(self, ctx: RunContext) -> str:
         """
         Description:
-            Ends the call after a goodbye, like LiveKit's end call tool, once the checks still
-            running have had END_HOLD_S to finish.
+            Ends the call after one goodbye, like LiveKit's end call tool, once the checks still
+            running have had END_HOLD_S to finish. When Asha spoke in the same reply as the tool
+            call, those words were her goodbye: they are played to the end and nothing more is
+            asked of the model, so she never says goodbye a second time.
 
         Args:
             ctx: LiveKit's context for this tool call.
 
         Returns:
-            What the model is told to do next.
+            What the model is told to do next, when it has not said goodbye yet.
 
         Raises:
-            StopResponse: a red problem was found, so there is no goodbye from the model.
+            StopResponse: a red problem was found, or the goodbye has already been said.
         """
         await self.flag.hold()
         if self.flag.red:
             raise StopResponse()
+        await ctx.wait_for_playout()
         ctx.speech_handle.add_done_callback(self.on_goodbye_done)
+        if self.said_goodbye():
+            raise StopResponse()
         return HospitalInstruction.END_CALL
+
+    def said_goodbye(self) -> bool:
+        """
+        Description:
+            Tells whether Asha's own words are the newest thing in the call, which means she
+            spoke in the reply that carried the end call tool.
+
+        Returns:
+            True when the last message of the call is hers.
+        """
+        messages = [item for item in self.chat_ctx.items if item.type == "message"]
+        return bool(messages) and messages[-1].role == "assistant"
 
     def on_goodbye_done(self, handle: SpeechHandle) -> None:
         """
@@ -126,9 +145,30 @@ class HospitalAgent(NalamaAgent):
     async def wrap_up(self) -> None:
         """
         Description:
-            Waits WRAP_UP_S, then adds to Asha's instructions that she must finish what is left
-            of the four safety questions and say goodbye.
+            Waits WRAP_UP_S, then tells Asha to finish what is left and say goodbye.
         """
         await asyncio.sleep(HospitalCallLimit.WRAP_UP_S)
         logger.info("[HospitalAgent.wrap_up] telling Asha to finish")
-        await self.update_instructions(self.instructions + HospitalInstruction.WRAP_UP)
+        await self.update_instructions(self.wrap_up_text())
+
+    def wrap_up_text(self) -> str:
+        """
+        Description:
+            Writes Asha's instructions for the end of a call. On a call with its own list, the
+            questions that came from documents are taken out of the list, because she would
+            otherwise still ask them. On any other call the four safety questions stay.
+
+        Returns:
+            The whole text of her instructions.
+        """
+        if not self.call_settings.questions:
+            return self.instructions + HospitalInstruction.WRAP_UP
+        kept = tuple(
+            (text, source)
+            for text, source in self.call_settings.questions
+            if source != HospitalInstruction.DOCUMENT
+        )
+        shorter = InstructionBuilder.build(replace(self.call_settings, questions=kept))
+        return shorter + (
+            HospitalInstruction.PLANNED_WRAP_UP if kept else HospitalInstruction.WRAP_UP
+        )

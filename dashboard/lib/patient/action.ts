@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { Session } from "@/lib/auth/session";
 import type { FormState } from "@/lib/auth/type";
@@ -10,6 +11,7 @@ import { PatientForm } from "@/lib/patient/form";
 import { ImportService } from "@/lib/patient/importer";
 import { PatientPath } from "@/lib/patient/path";
 import { PatientService } from "@/lib/patient/patient";
+import { PlanService } from "@/lib/plan/plan";
 import type { ImportPreview, ImportResult, Mapping, SheetRow, TopicChoice } from "@/lib/patient/type";
 
 export type ImportState = { preview?: ImportPreview; result?: ImportResult; error?: string };
@@ -61,6 +63,7 @@ export async function editPatient(id: string, previous: FormState, form: FormDat
     const parsed = PatientForm.read(form);
     const hospital = await HospitalService.get(db);
     await PatientService.save(db, hospital, { patientId: id, expectedUpdatedAt: parsed.expectedUpdatedAt, draft: parsed.draft, conditionIds: parsed.conditionIds, doctorId: parsed.doctorId, nurseId: parsed.nurseId });
+    after(() => PlanService.refresh(id));
     revalidatePath("/patients");
     PatientPath.revalidate(id);
   } catch (error) {

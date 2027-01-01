@@ -41,7 +41,11 @@ export function ResultCard({ callId, patientId, result, own }: { callId: string;
       {result.notAnswered.length > 0 && (
         <section aria-label="Not answered">
           <h3 className={heading}>Not answered</h3>
-          <p className="mt-1 text-ink">{result.notAnswered.join(", ")}</p>
+          <ul className="mt-1 list-disc space-y-1 break-words pl-5 text-ink">
+            {result.notAnswered.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
         </section>
       )}
       {result.summary && (

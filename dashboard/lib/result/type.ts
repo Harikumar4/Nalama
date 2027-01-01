@@ -22,6 +22,8 @@ export type ResultReason = { position: number; problem: string; level: string; w
 
 export type ResultQuestion = { position: number; question: string; quote: string | null; line: number | null };
 
+export type ResultPlanned = { topic: string | null; question: string; answered: boolean | null };
+
 export type ResultNote = { id: string; text: string; quote: string | null };
 
 export type CallResult = {

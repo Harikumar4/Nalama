@@ -3,7 +3,7 @@ import { ReviewConstant } from "@/lib/review/constant";
 import { ReviewAnswerError, ReviewConfigError, ReviewModelError } from "@/lib/review/error";
 import { ReviewPrompt } from "@/lib/review/prompt";
 import { ReviewShape } from "@/lib/review/shape";
-import type { ReviewAnswer, ReviewCall, ReviewLine } from "@/lib/review/type";
+import type { ReviewAnswer, ReviewCall, ReviewLine, ReviewPlanned } from "@/lib/review/type";
 
 export type ReviewMessages = { create(body: Anthropic.MessageCreateParamsNonStreaming): PromiseLike<Anthropic.Message> };
 
@@ -16,18 +16,18 @@ export class ReviewClient {
     return new ReviewClient(new Anthropic({ apiKey, timeout: ReviewConstant.TIMEOUT_MS, maxRetries: ReviewConstant.SDK_RETRIES }).messages);
   }
 
-  static request(call: ReviewCall, lines: ReviewLine[]): Anthropic.MessageCreateParamsNonStreaming {
+  static request(call: ReviewCall, lines: ReviewLine[], questions: ReviewPlanned[] = []): Anthropic.MessageCreateParamsNonStreaming {
     return {
       model: ReviewConstant.MODEL,
       max_tokens: ReviewConstant.MAX_TOKENS,
       system: ReviewPrompt.SYSTEM,
-      messages: [{ role: "user", content: ReviewPrompt.user(call, lines) }],
+      messages: [{ role: "user", content: ReviewPrompt.user(call, lines, questions) }],
       output_config: { effort: ReviewConstant.EFFORT, format: { type: "json_schema", schema: ReviewPrompt.SCHEMA } },
     };
   }
 
-  async answer(call: ReviewCall, lines: ReviewLine[]): Promise<ReviewAnswer> {
-    const message = await this.send(ReviewClient.request(call, lines));
+  async answer(call: ReviewCall, lines: ReviewLine[], questions: ReviewPlanned[] = []): Promise<ReviewAnswer> {
+    const message = await this.send(ReviewClient.request(call, lines, questions));
     if (message.stop_reason !== "end_turn") throw new ReviewAnswerError(`stop reason ${message.stop_reason}`);
     const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
     return ReviewShape.answer(ReviewClient.json(text));

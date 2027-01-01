@@ -110,6 +110,17 @@ describe("formatting a result", () => {
     expect(ResultFormat.notAnswered(["wound", "pain", "fever", "medicines"])).toEqual([]);
   });
 
+  it("lists every planned question not answered, safety topics first with their words", () => {
+    const planned = [
+      { topic: null, question: "Is the swelling going down?", answered: false },
+      { topic: "fever", question: "Have you had a fever?", answered: false },
+      { topic: null, question: "Are you doing the exercises?", answered: true },
+      { topic: null, question: "How are you sleeping?", answered: null },
+      { topic: "wound", question: "How is the wound?", answered: true },
+    ];
+    expect(ResultFormat.notAnswered(["pain", "wound"], planned)).toEqual(["Fever: Have you had a fever?", "Medicines", "Is the swelling going down?", "How are you sleeping?"]);
+  });
+
   it("allows another reading only when the database would", () => {
     expect(ResultFormat.canRetry("completed", "failed", 1, null, now)).toBe(true);
     expect(ResultFormat.canRetry("failed", "none", 0, null, now)).toBe(true);

@@ -32,7 +32,7 @@ export class ResultService {
     const ids = finished.map((row) => row.id);
     const [symptoms, safety, questions, notes, alerts] = await Promise.all([
       db.from("call_symptoms").select("call_id, position, symptom, level, reason, quote, quote_english, quote_found, turn_id").in("call_id", ids).order("position"),
-      db.from("plan_questions").select("call_id, topic, answered").in("call_id", ids).not("topic", "is", null),
+      db.from("plan_questions").select("call_id, position, question, topic, answered").in("call_id", ids).order("position"),
       db.from("patient_questions").select("call_id, position, question, quote, turn_id").in("call_id", ids).order("position"),
       db.from("instructions").select("id, from_call_id, text, quote").in("from_call_id", ids).is("removed_at", null).order("created_at"),
       db.from("alerts").select("call_id, seen_at").in("call_id", ids),
@@ -40,7 +40,8 @@ export class ResultService {
     for (const answer of [symptoms, safety, questions, notes, alerts]) SupabaseUtil.check(answer.error);
     const line = (turnId: string | null) => (turnId ? (lineOf.get(turnId) ?? null) : null);
     for (const row of finished) {
-      const answered = (safety.data ?? []).filter((item) => item.call_id === row.id && item.answered === true).map((item) => item.topic ?? "");
+      const planned = (safety.data ?? []).filter((item) => item.call_id === row.id);
+      const answered = planned.filter((item) => item.topic !== null && item.answered === true).map((item) => item.topic ?? "");
       const facts = ResultService.facts(row, answered.length);
       const label = ResultLabelRule.label(facts, now);
       if (!label) continue;
@@ -53,7 +54,7 @@ export class ResultService {
         reasons: (symptoms.data ?? [])
           .filter((item) => item.call_id === row.id)
           .map((item, index) => ({ position: item.position ?? index + 1, problem: item.symptom, level: item.level, why: item.reason, quote: item.quote, quoteEnglish: item.quote_english, quoteFound: item.quote_found, line: line(item.turn_id) })),
-        notAnswered: read ? ResultFormat.notAnswered(answered) : [],
+        notAnswered: read ? ResultFormat.notAnswered(answered, planned) : [],
         questions: (questions.data ?? []).filter((item) => item.call_id === row.id).map((item) => ({ position: item.position, question: item.question, quote: item.quote, line: line(item.turn_id) })),
         notes: (notes.data ?? []).filter((item) => item.from_call_id === row.id).map((item) => ({ id: item.id, text: item.text, quote: item.quote })),
         unseen: (alerts.data ?? []).some((item) => item.call_id === row.id && item.seen_at === null),
