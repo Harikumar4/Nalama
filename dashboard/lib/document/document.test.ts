@@ -58,7 +58,7 @@ describe("adding a hospital file", () => {
     expect((await upload(one, one.admin, path, good())).error).toBeNull();
     await DocumentService.finish(one.admin.db, admin(), { kind: "hospital" }, { newKind: "condition", newName: "Diabetes" }, path, "ஒரு file.pdf");
     const saved = (await rows(one.hospitalId)).find((row) => row.storage_path === path);
-    expect(saved).toMatchObject({ status: "ready", patient_id: null, file_name: "ஒரு file.pdf" });
+    expect(saved).toMatchObject({ status: "processing", patient_id: null, file_name: "ஒரு file.pdf" });
     const topic = await SupabaseAdmin.client().from("care_topics").select("kind, name").eq("id", saved!.topic_id!).single();
     expect(topic.data).toEqual({ kind: "condition", name: "Diabetes" });
     const chunks = await SupabaseAdmin.client().from("document_chunks").select("id", { count: "exact", head: true }).eq("hospital_id", one.hospitalId);
@@ -261,7 +261,7 @@ describe("removing when storage can't delete", () => {
 });
 
 describe("which hospital files Asha will use", () => {
-  const file = (id: string, topicId: string): DocumentItem => ({ id, fileName: `${id}.pdf`, createdAt: "", uploaderName: null, topicId });
+  const file = (id: string, topicId: string): DocumentItem => ({ id, fileName: `${id}.pdf`, createdAt: "", uploaderName: null, topicId, guide: "ready" });
   const surgery = { id: "s1", name: "Knee replacement" };
   const general = { id: "g1" };
   const conditions = [{ id: "c1", name: "Diabetes" }, { id: "c2", name: "Asthma" }];

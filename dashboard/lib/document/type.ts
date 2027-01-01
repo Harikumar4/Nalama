@@ -1,4 +1,5 @@
 import type { DocumentConstant } from "@/lib/document/constant";
+import type { GuideState } from "@/lib/guide/type";
 
 export type FileKind = (typeof DocumentConstant.EXTENSIONS)[number];
 
@@ -6,7 +7,7 @@ export type UploadTarget = { kind: "hospital" } | { kind: "patient"; patientId: 
 
 export type TopicPick = { topicId: string } | { newKind: "surgery" | "condition"; newName: string };
 
-export type DocumentItem = { id: string; fileName: string; createdAt: string; uploaderName: string | null; topicId: string | null };
+export type DocumentItem = { id: string; fileName: string; createdAt: string; uploaderName: string | null; topicId: string | null; guide: GuideState };
 
 export type TopicFiles = { id: string; kind: string; name: string; files: DocumentItem[]; patients: number };
 

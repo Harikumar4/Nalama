@@ -3,6 +3,7 @@ import type { SessionStaff } from "@/lib/auth/type";
 import { DocumentChecker } from "@/lib/document/checker";
 import { DocumentConstant } from "@/lib/document/constant";
 import { DocumentRefusedError } from "@/lib/document/error";
+import { GuideUtil } from "@/lib/guide/util";
 import type { DocumentItem, FileKind, TopicFiles, TopicPick, UploadTarget } from "@/lib/document/type";
 import { PatientAccess } from "@/lib/patient/access";
 import { PatientService } from "@/lib/patient/patient";
@@ -50,13 +51,13 @@ export class DocumentService {
     return match[1] as FileKind;
   }
 
-  static async finish(db: Db, staff: SessionStaff, target: UploadTarget, pick: TopicPick | null, path: string, fileName: string): Promise<void> {
+  static async finish(db: Db, staff: SessionStaff, target: UploadTarget, pick: TopicPick | null, path: string, fileName: string): Promise<string | null> {
     const kind = DocumentService.pathKind(staff, target, path);
     const name = String(fileName).trim().slice(0, DocumentConstant.MAX_NAME);
     try {
       await DocumentService.authorise(db, staff, target);
       if (!name) throw new DocumentRefusedError("The file has no name.");
-      if (await DocumentService.alreadySaved(db, staff, target, path)) return;
+      if (await DocumentService.alreadySaved(db, staff, target, path)) return null;
       const { data, error } = await db.storage.from(SupabaseConstant.BUCKET).download(path);
       if (error || !data) throw new DocumentRefusedError("The upload didn't arrive. Please try again.");
       await DocumentChecker.check(new Uint8Array(await data.arrayBuffer()), kind);
@@ -69,13 +70,14 @@ export class DocumentService {
           patient_id: target.kind === "patient" ? target.patientId : null,
           file_name: name,
           storage_path: path,
-          status: "ready",
+          status: target.kind === "hospital" ? "processing" : "ready",
           uploaded_by: staff.id,
         })
         .select("id");
-      if (saved.error?.code === "23505" && (await DocumentService.alreadySaved(db, staff, target, path))) return;
+      if (saved.error?.code === "23505" && (await DocumentService.alreadySaved(db, staff, target, path))) return null;
       SupabaseUtil.check(saved.error);
       if (!saved.data?.length) throw new NotAllowedError("You're not allowed to add this file.");
+      return target.kind === "hospital" ? saved.data[0].id : null;
     } catch (error) {
       await DocumentService.discard(path);
       throw error;
@@ -146,15 +148,15 @@ export class DocumentService {
     return signed.data.signedUrl;
   }
 
-  static item(row: { id: string; file_name: string; created_at: string; topic_id: string | null; uploader: { full_name: string } | null }): DocumentItem {
-    return { id: row.id, fileName: row.file_name, createdAt: row.created_at, uploaderName: row.uploader?.full_name ?? null, topicId: row.topic_id };
+  static item(row: { id: string; file_name: string; created_at: string; topic_id: string | null; status: string; index_started_at: string | null; uploader: { full_name: string } | null }): DocumentItem {
+    return { id: row.id, fileName: row.file_name, createdAt: row.created_at, uploaderName: row.uploader?.full_name ?? null, topicId: row.topic_id, guide: GuideUtil.state(row.status, row.index_started_at ?? row.created_at, Date.now()) };
   }
 
   static async hospitalFiles(db: Db): Promise<DocumentItem[]> {
     const rows = await SupabaseUtil.readAll((from, to) =>
       db
         .from("documents")
-        .select("id, file_name, created_at, topic_id, uploader:staff!documents_uploaded_by_same_hospital_fk(full_name)")
+        .select("id, file_name, created_at, topic_id, status, index_started_at, uploader:staff!documents_uploaded_by_same_hospital_fk(full_name)")
         .is("patient_id", null)
         .order("created_at")
         .order("id")
@@ -166,7 +168,7 @@ export class DocumentService {
   static async patientFiles(db: Db, patientId: string): Promise<DocumentItem[]> {
     const { data, error } = await db
       .from("documents")
-      .select("id, file_name, created_at, topic_id, uploader:staff!documents_uploaded_by_same_hospital_fk(full_name)")
+      .select("id, file_name, created_at, topic_id, status, index_started_at, uploader:staff!documents_uploaded_by_same_hospital_fk(full_name)")
       .eq("patient_id", patientId)
       .order("created_at");
     SupabaseUtil.check(error);

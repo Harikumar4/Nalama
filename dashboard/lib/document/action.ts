@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { Session } from "@/lib/auth/session";
 import { FormUtil } from "@/lib/form/util";
 import { DocumentService } from "@/lib/document/document";
+import { GuideIndexer } from "@/lib/guide/indexer";
 import type { DocumentResult, PrepareResult, TopicPick, UploadTarget } from "@/lib/document/type";
 import { PatientPath } from "@/lib/patient/path";
 
@@ -19,7 +21,8 @@ export async function prepareUpload(target: UploadTarget, fileName: string): Pro
 export async function finishUpload(target: UploadTarget, pick: TopicPick | null, path: string, fileName: string): Promise<DocumentResult> {
   try {
     const { staff, db } = await Session.require();
-    await DocumentService.finish(db, staff, target, pick, String(path), String(fileName));
+    const guideId = await DocumentService.finish(db, staff, target, pick, String(path), String(fileName));
+    if (guideId) after(() => GuideIndexer.run(guideId));
     if (target.kind === "patient") PatientPath.revalidate(target.patientId);
     revalidatePath("/documents");
     return { ok: true };

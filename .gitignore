@@ -21,6 +21,10 @@ dist/
 node_modules/
 .next/
 
+# --- Supabase command line tool ---
+supabase/.temp/
+supabase/.branches/
+
 # --- Editors and OS ---
 .vscode/
 .idea/

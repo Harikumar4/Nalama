@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "created_at": string,"error": string | null,"file_name": string,"hospital_id": string,"id": string,"patient_id": string | null,"status": string,"storage_path": string,"topic_id": string | null,"uploaded_by": string
+                    "created_at": string,"error": string | null,"file_name": string,"hospital_id": string,"id": string,"index_attempt": number,"index_started_at": string | null,"patient_id": string | null,"status": string,"storage_path": string,"topic_id": string | null,"uploaded_by": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"error"?: string | null,"file_name": string,"hospital_id": string,"id"?: string,"patient_id"?: string | null,"status"?: string,"storage_path": string,"topic_id"?: string | null,"uploaded_by": string
+                    "created_at"?: string,"error"?: string | null,"file_name": string,"hospital_id": string,"id"?: string,"index_attempt"?: number,"index_started_at"?: string | null,"patient_id"?: string | null,"status"?: string,"storage_path": string,"topic_id"?: string | null,"uploaded_by": string
                   }
                   Update: {
-                    "created_at"?: string,"error"?: string | null,"file_name"?: string,"hospital_id"?: string,"id"?: string,"patient_id"?: string | null,"status"?: string,"storage_path"?: string,"topic_id"?: string | null,"uploaded_by"?: string
+                    "created_at"?: string,"error"?: string | null,"file_name"?: string,"hospital_id"?: string,"id"?: string,"index_attempt"?: number,"index_started_at"?: string | null,"patient_id"?: string | null,"status"?: string,"storage_path"?: string,"topic_id"?: string | null,"uploaded_by"?: string
                   }
                   Relationships: [
                     {
@@ -625,6 +625,10 @@ isOneToOne: false
       agent_save_problems: { Args: { p_call_id: string; p_position: number; p_problems: Json }; Returns: boolean };
       agent_save_line: { Args: { p_call_id: string; p_position: number; p_speaker: string; p_text: string; p_said_at: string }; Returns: string };
       agent_save_timing: { Args: { p_call_id: string; p_position: number; p_end_of_speech_ms: number; p_stt_ms: number; p_llm_first_word_ms: number; p_tts_first_sound_ms: number; p_total_ms: number }; Returns: boolean };
+      claim_guide_index: { Args: { p_document_id: string }; Returns: Json };
+      fail_guide_index: { Args: { p_document_id: string; p_attempt: number; p_error: string }; Returns: boolean };
+      save_guide_passages: { Args: { p_document_id: string; p_attempt: number; p_passages: Json }; Returns: boolean };
+      search_guide_passages: { Args: { p_hospital_id: string; p_topic_ids: string[]; p_embedding: string; p_count: number }; Returns: { chunk_id: string; document_id: string; topic_id: string; file_name: string; page: number | null; content: string; distance: number }[] };
       claim_review: { Args: { p_call_id: string }; Returns: Json };
       fail_review: { Args: { p_call_id: string; p_attempt: number }; Returns: boolean };
       mark_call_seen: { Args: { p_call_id: string }; Returns: boolean };
