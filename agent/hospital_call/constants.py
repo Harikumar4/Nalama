@@ -12,6 +12,8 @@ class HospitalCallLimit:
         RED_ANSWER_S: how long Asha waits for an answer to "Is someone with you?", and
         RED_SPEAKING_S: how much longer when the patient is in the middle of answering.
         PROBLEM_FLUSH_S: how long the end of a call waits for problems that are being saved.
+        QUESTION_MAX: the longest question kept from the call's list, and QUESTIONS_MAX: how
+        many of them are kept.
         LOAD_TIMEOUT_S: how long loading the call from the database may take.
         DROP_WAIT_S: how long Asha waits for a patient whose connection dropped.
         SAVE_ATTEMPTS and SAVE_RETRY_S: how often one transcript line is tried, and the wait
@@ -41,6 +43,8 @@ class HospitalCallLimit:
     FLUSH_WAIT_S = 4
     REQUEST_TIMEOUT_S = 8
     NAME_MAX = 40
+    QUESTION_MAX = 200
+    QUESTIONS_MAX = 30
     REVIEW_ATTEMPTS = 2
     REVIEW_ATTEMPT_S = 4.5
     REVIEW_RETRY_S = 0.5

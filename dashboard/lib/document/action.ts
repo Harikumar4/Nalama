@@ -8,6 +8,7 @@ import { DocumentService } from "@/lib/document/document";
 import { GuideIndexer } from "@/lib/guide/indexer";
 import type { DocumentResult, PrepareResult, TopicPick, UploadTarget } from "@/lib/document/type";
 import { PatientPath } from "@/lib/patient/path";
+import { PlanService } from "@/lib/plan/plan";
 
 export async function prepareUpload(target: UploadTarget, fileName: string): Promise<PrepareResult> {
   try {
@@ -23,7 +24,11 @@ export async function finishUpload(target: UploadTarget, pick: TopicPick | null,
     const { staff, db } = await Session.require();
     const guideId = await DocumentService.finish(db, staff, target, pick, String(path), String(fileName));
     if (guideId) after(() => GuideIndexer.run(guideId));
-    if (target.kind === "patient") PatientPath.revalidate(target.patientId);
+    if (target.kind === "patient") {
+      const { patientId } = target;
+      after(() => PlanService.refresh(patientId));
+      PatientPath.revalidate(patientId);
+    }
     revalidatePath("/documents");
     return { ok: true };
   } catch (error) {
@@ -35,7 +40,10 @@ export async function removeDocument(documentId: string, patientId: string | nul
   try {
     const { staff, db } = await Session.require();
     await DocumentService.remove(db, staff, documentId);
-    if (patientId) PatientPath.revalidate(patientId);
+    if (patientId) {
+      after(() => PlanService.refresh(patientId));
+      PatientPath.revalidate(patientId);
+    }
     revalidatePath("/documents");
     return { ok: true };
   } catch (error) {

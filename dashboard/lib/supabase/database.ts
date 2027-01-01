@@ -471,16 +471,40 @@ isOneToOne: false
       referencedColumns: ["id","hospital_id","kind"]
     }
                   ]
-                },"plan_questions": {
+                },"next_plans": {
                   Row: {
-                    "answered": boolean | null,"asked_at": string | null,"call_id": string,"document_id": string | null,"hospital_id": string,"id": string,"instruction_id": string | null,"is_required": boolean,"page": number | null,"position": number,"question": string,"source": string,"topic": string | null
+                    "attempt": number,"day": number | null,"guides_searched": boolean,"hospital_id": string,"left_out": boolean,"model": string | null,"patient_id": string,"prompt": string | null,"started_at": string | null,"status": string,"version": number,"written_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "answered"?: boolean | null,"asked_at"?: string | null,"call_id": string,"document_id"?: string | null,"hospital_id": string,"id"?: string,"instruction_id"?: string | null,"is_required"?: boolean,"page"?: number | null,"position": number,"question": string,"source": string,"topic"?: string | null
+                    "attempt"?: number,"day"?: number | null,"guides_searched"?: boolean,"hospital_id": string,"left_out"?: boolean,"model"?: string | null,"patient_id": string,"prompt"?: string | null,"started_at"?: string | null,"status"?: string,"version"?: number,"written_at"?: string | null
                   }
                   Update: {
-                    "answered"?: boolean | null,"asked_at"?: string | null,"call_id"?: string,"document_id"?: string | null,"hospital_id"?: string,"id"?: string,"instruction_id"?: string | null,"is_required"?: boolean,"page"?: number | null,"position"?: number,"question"?: string,"source"?: string,"topic"?: string | null
+                    "attempt"?: number,"day"?: number | null,"guides_searched"?: boolean,"hospital_id"?: string,"left_out"?: boolean,"model"?: string | null,"patient_id"?: string,"prompt"?: string | null,"started_at"?: string | null,"status"?: string,"version"?: number,"written_at"?: string | null
+                  }
+                  Relationships: []
+                },"next_questions": {
+                  Row: {
+                    "document_id": string | null,"edited_by": string | null,"hospital_id": string,"id": string,"note_ids": string[],"original": string | null,"page": number | null,"passage": string | null,"patient_id": string,"position": number,"question": string,"source": string,"state": string,"topic": string | null,"used_in_call_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "document_id"?: string | null,"edited_by"?: string | null,"hospital_id": string,"id"?: string,"note_ids"?: string[],"original"?: string | null,"page"?: number | null,"passage"?: string | null,"patient_id": string,"position": number,"question": string,"source": string,"state"?: string,"topic"?: string | null,"used_in_call_id"?: string | null
+                  }
+                  Update: {
+                    "document_id"?: string | null,"edited_by"?: string | null,"hospital_id"?: string,"id"?: string,"note_ids"?: string[],"original"?: string | null,"page"?: number | null,"passage"?: string | null,"patient_id"?: string,"position"?: number,"question"?: string,"source"?: string,"state"?: string,"topic"?: string | null,"used_in_call_id"?: string | null
+                  }
+                  Relationships: []
+                },"plan_questions": {
+                  Row: {
+                    "answered": boolean | null,"asked_at": string | null,"call_id": string,"document_id": string | null,"hospital_id": string,"id": string,"instruction_id": string | null,"is_required": boolean,"next_question_id": string | null,"note_ids": string[],"page": number | null,"position": number,"question": string,"source": string,"topic": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered"?: boolean | null,"asked_at"?: string | null,"call_id": string,"document_id"?: string | null,"hospital_id": string,"id"?: string,"instruction_id"?: string | null,"is_required"?: boolean,"next_question_id"?: string | null,"note_ids"?: string[],"page"?: number | null,"position": number,"question": string,"source": string,"topic"?: string | null
+                  }
+                  Update: {
+                    "answered"?: boolean | null,"asked_at"?: string | null,"call_id"?: string,"document_id"?: string | null,"hospital_id"?: string,"id"?: string,"instruction_id"?: string | null,"is_required"?: boolean,"next_question_id"?: string | null,"note_ids"?: string[],"page"?: number | null,"position"?: number,"question"?: string,"source"?: string,"topic"?: string | null
                   }
                   Relationships: [
                     {
@@ -630,6 +654,13 @@ isOneToOne: false
       save_guide_passages: { Args: { p_document_id: string; p_attempt: number; p_passages: Json }; Returns: boolean };
       search_guide_passages: { Args: { p_hospital_id: string; p_topic_ids: string[]; p_embedding: string; p_count: number }; Returns: { chunk_id: string; document_id: string; topic_id: string; file_name: string; page: number | null; content: string; distance: number }[] };
       claim_review: { Args: { p_call_id: string }; Returns: Json };
+      claim_plan: { Args: { p_patient_id: string }; Returns: Json };
+      save_plan: { Args: { p_patient_id: string; p_attempt: number; p_version: number; p_plan: Json }; Returns: boolean };
+      fail_plan: { Args: { p_patient_id: string; p_attempt: number }; Returns: boolean };
+      add_next_question: { Args: { p_patient_id: string; p_text: string }; Returns: string | null };
+      change_next_question: { Args: { p_id: string; p_text: string }; Returns: boolean };
+      remove_next_question: { Args: { p_id: string }; Returns: boolean };
+      undo_next_question: { Args: { p_id: string }; Returns: boolean };
       fail_review: { Args: { p_call_id: string; p_attempt: number }; Returns: boolean };
       mark_call_seen: { Args: { p_call_id: string }; Returns: boolean };
       patient_list: { Args: { p_search: string; p_page: number; p_size: number }; Returns: Json };

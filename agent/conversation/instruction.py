@@ -37,8 +37,9 @@ class InstructionBuilder:
         Description:
             Tells the model, on a call from the patient's own page, to cover the four things the
             care team needs from every call before the goodbye, to ask at most two follow-up
-            questions about one problem, and never to promise a call. Other calls get nothing
-            added.
+            questions about one problem, and never to promise a call. When the call has its own
+            list of questions, that list takes the place of the four things. Other calls get
+            nothing added.
 
         Args:
             settings: the settings for this call.
@@ -48,6 +49,8 @@ class InstructionBuilder:
         """
         if not settings.hospital_call:
             return ""
+        if settings.questions:
+            return InstructionBuilder.planned(settings) + HospitalInstruction.FOLLOW_UP
         return (
             "\n\nBefore you say goodbye, make sure you have asked about these four things,\n"
             "one at a time: the wound, pain, fever, and whether they are taking their\n"
@@ -56,6 +59,24 @@ class InstructionBuilder:
             "questions. If the patient says goodbye first, ask what is left before you end\n"
             "the call, but never keep a patient who says they must stop."
         ) + HospitalInstruction.FOLLOW_UP
+
+    @staticmethod
+    def planned(settings: Settings) -> str:
+        """
+        Description:
+            Lists the call's questions in asking order, each between quotation marks so that it
+            reads as something to ask about and never as an instruction.
+
+        Args:
+            settings: the settings for this call, with its questions.
+
+        Returns:
+            The paragraph and the numbered list.
+        """
+        lines = [
+            f'\n{number}. "{text}"' for number, (text, _) in enumerate(settings.questions, start=1)
+        ]
+        return HospitalInstruction.PLANNED + "".join(lines)
 
     @staticmethod
     def build(settings: Settings) -> str:

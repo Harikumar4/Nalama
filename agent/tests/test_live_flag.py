@@ -121,6 +121,7 @@ async def test_problems_are_saved_after_their_line_even_when_checks_finish_out_o
     recorder.add("patient", "one")
     recorder.add("asha", "ok")
     recorder.add("patient", "two")
+    await flag.hold()
     await recorder.flush()
     await flag.flush()
     assert [position for position, _ in store.problems] == [3, 1] and reds == []
@@ -230,13 +231,33 @@ async def test_the_end_call_tool_waits_for_the_check_and_gives_way_to_a_red() ->
     flag = SimpleNamespace(red=False, hold=hold)
     agent = hospital_agent(flag, [])
     handle = SimpleNamespace(add_done_callback=done.append)
-    ctx = SimpleNamespace(speech_handle=handle, session=session)
+
+    async def played() -> None:
+        held.append(2)
+
+    ctx = SimpleNamespace(speech_handle=handle, session=session, wait_for_playout=played)
     assert await agent.end_call(ctx) == "say goodbye to the user"  # type: ignore[arg-type]
-    assert held == [1] and done == [agent.on_goodbye_done]
+    assert held == [1, 2] and done == [agent.on_goodbye_done]
     flag.red = True
     with pytest.raises(StopResponse):
         await agent.end_call(ctx)  # type: ignore[arg-type]
     assert len(done) == 1
+
+
+async def test_a_goodbye_said_with_the_tool_call_is_the_only_goodbye() -> None:
+    done: list = []
+
+    async def nothing() -> None:
+        return None
+
+    agent = hospital_agent(SimpleNamespace(red=False, hold=nothing), [])
+    handle = SimpleNamespace(add_done_callback=done.append)
+    ctx = SimpleNamespace(speech_handle=handle, wait_for_playout=nothing)
+    agent._chat_ctx.add_message(role="user", content="okay bye")
+    agent._chat_ctx.add_message(role="assistant", content="Take care, goodbye.")
+    with pytest.raises(StopResponse):
+        await agent.end_call(ctx)  # type: ignore[arg-type]
+    assert done == [agent.on_goodbye_done]
 
 
 def test_the_hospital_end_call_tool_looks_the_same_to_the_model_as_the_landing_page_one() -> None:
@@ -251,6 +272,8 @@ def test_the_try_it_call_keeps_its_instructions_byte_for_byte(language: str) -> 
     text = InstructionBuilder.build(settings(language))
     assert hashlib.sha256(text.encode()).hexdigest() == TRY_IT[language]
     assert NalamaAgent(settings(language)).instructions == text
+    listed = replace(settings(language), questions=(("How is the wound?", "basic"),))
+    assert InstructionBuilder.build(listed) == text
 
 
 def test_a_hospital_call_limits_follow_ups_and_promises_no_call() -> None:

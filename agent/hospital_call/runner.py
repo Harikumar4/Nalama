@@ -104,6 +104,7 @@ class HospitalCall:
             hospital_name=details.get("hospital_name") or self.settings.hospital_name,
             patient_name=HospitalCallUtil.clean_name(details.get("patient_name") or ""),
             hospital_call=True,
+            questions=HospitalCallUtil.questions(details.get("questions")),
         )
         self.settings = settings
         session = SessionBuilder.build(settings)

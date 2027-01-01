@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { PatientDocuments } from "@/components/document/PatientDocuments";
 import { CallHistory } from "@/components/patient/CallHistory";
@@ -6,6 +7,7 @@ import { InstructionBox } from "@/components/patient/InstructionBox";
 import { InstructionUsed } from "@/components/patient/InstructionUsed";
 import { PatientBlocked } from "@/components/patient/PatientBlocked";
 import { PatientCalls } from "@/components/patient/PatientCalls";
+import { PlanBox } from "@/components/plan/PlanBox";
 import { PatientPhone } from "@/components/phone/PatientPhone";
 import { PatientDetails } from "@/components/patient/PatientDetails";
 import { Notice } from "@/components/ui/Notice";
@@ -21,6 +23,7 @@ import { PatientNotFoundError } from "@/lib/patient/error";
 import { PatientFormat } from "@/lib/patient/format";
 import { PatientService } from "@/lib/patient/patient";
 import { PatientUtil } from "@/lib/patient/util";
+import { PlanService } from "@/lib/plan/plan";
 import { DocumentSelection } from "@/lib/document/selection";
 import { DocumentService } from "@/lib/document/document";
 import { TopicService } from "@/lib/topic/topic";
@@ -42,7 +45,12 @@ async function PatientContent({ params }: { params: Promise<{ id: string }> }) {
   const hospital = await HospitalService.get(db);
   const canEdit = PatientAccess.canEdit(staff, detail.patient);
   const own = staff.id === detail.patient.doctor_id || staff.id === detail.patient.nurse_id;
-  const [calls, notes] = await Promise.all([CallService.forPatient(db, id, new Date(), canEdit), InstructionService.forPatient(db, id)]);
+  const [calls, notes, plan] = await Promise.all([
+    CallService.forPatient(db, id, new Date(), canEdit),
+    InstructionService.forPatient(db, id),
+    canEdit ? PlanService.view(db, id) : Promise.resolve(null),
+  ]);
+  if (plan?.status === "waiting") after(() => PlanService.refresh(id));
   const [topics, chosen, hospitalFiles, ownFiles] = await Promise.all([
     TopicService.list(db),
     PatientService.conditionIds(db, id),
@@ -88,6 +96,7 @@ async function PatientContent({ params }: { params: Promise<{ id: string }> }) {
       <PatientDetails detail={detail} defaultLanguage={PatientUtil.isLanguage(hospital.default_language) ? hospital.default_language : "ta"} />
       <PatientCalls calls={calls} patientId={id} canEdit={canEdit} hours={{ start: hospital.calling_start, end: hospital.calling_end }} />
       <PatientDocuments selection={selection} own={ownFiles} canSeeOwn={canEdit} canEdit={canEdit} patientId={id} />
+      {plan && <PlanBox plan={plan} patientId={id} lacking={lacking} />}
       <div className="grid gap-5 lg:grid-cols-2">
         <InstructionBox scope="next_call" items={notes.nextCall} patientId={id} canEdit={canEdit} />
         <InstructionBox scope="every_call" items={notes.everyCall} patientId={id} canEdit={canEdit} />

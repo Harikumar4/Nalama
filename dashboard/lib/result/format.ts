@@ -1,6 +1,6 @@
 import { ResultConstant } from "@/lib/result/constant";
 import { ResultLabelRule } from "@/lib/result/label";
-import type { CallResult, ResultFacts, ResultLabel } from "@/lib/result/type";
+import type { CallResult, ResultFacts, ResultLabel, ResultPlanned } from "@/lib/result/type";
 
 export class ResultFormat {
   static staffName(role: string, name: string): string {
@@ -38,10 +38,15 @@ export class ResultFormat {
     return label.kind === "not_ready" || label.tags.includes(ResultConstant.TEXT.not_ready);
   }
 
-  static notAnswered(answered: string[]): string[] {
-    return Object.keys(ResultConstant.TOPIC)
+  static notAnswered(answered: string[], planned: ResultPlanned[] = []): string[] {
+    const safety = Object.keys(ResultConstant.TOPIC)
       .filter((topic) => !answered.includes(topic))
-      .map((topic) => ResultConstant.TOPIC[topic]);
+      .map((topic) => {
+        const text = planned.find((item) => item.topic === topic)?.question.trim();
+        return text ? `${ResultConstant.TOPIC[topic]}: ${text}` : ResultConstant.TOPIC[topic];
+      });
+    const others = planned.filter((item) => item.topic === null && item.answered !== true && item.question.trim() !== "").map((item) => item.question.trim());
+    return [...safety, ...others];
   }
 
   static lineId(callId: string, line: number): string {
